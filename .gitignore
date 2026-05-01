@@ -1,0 +1,12 @@
+node_modules
+.env
+.env.local
+.vscode
+archive
+dist
+.next
+logs
+tmp
+coverage
+*.log
+package-lock.json

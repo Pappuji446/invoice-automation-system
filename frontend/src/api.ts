@@ -1,0 +1,63 @@
+import axios from 'axios';
+
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/api` : '/api',
+  withCredentials: true,
+});
+
+// We will inject the interceptors in App.tsx/AuthContext to bridge React state with Axios
+export const setupInterceptors = (accessToken: string | null, refresh: () => Promise<boolean>, logout: () => void) => {
+  // Request Interceptor: Attach Bearer Token
+  const reqInterceptor = api.interceptors.request.use((config) => {
+    if (accessToken) {
+      config.headers.Authorization = `Bearer ${accessToken}`;
+    }
+    return config;
+  });
+
+  // Response Interceptor: Handle 401s and Auto-Refresh
+  const resInterceptor = api.interceptors.response.use(
+    (response) => response,
+    async (error) => {
+      const originalRequest = error.config;
+      
+      // If 401, not a retry, and we have a session to refresh
+      if (error.response?.status === 401 && !originalRequest._retry) {
+        originalRequest._retry = true;
+        
+        const success = await refresh();
+        if (success) {
+          // Retry will use the NEW token injected from the AuthContext update
+          return api(originalRequest);
+        } else {
+          logout();
+        }
+      }
+      return Promise.reject(error);
+    }
+  );
+
+  return () => {
+    api.interceptors.request.eject(reqInterceptor);
+    api.interceptors.response.eject(resInterceptor);
+  };
+};
+
+export const getInvoices = () => api.get('/invoices');
+export const getInvoiceDetail = (id: string) => api.get(`/invoices/${id}?t=${Date.now()}`);
+export const uploadInvoice = (formData: FormData) => api.post('/invoices/upload', formData, {
+  headers: { 'Content-Type': 'multipart/form-data' }
+});
+export const updateInvoiceStatus = (id: string, status: string, reason?: string) => 
+  api.patch(`/invoices/${id}/status`, { status, reason });
+export const updateInvoiceData = (id: string, data: any) =>
+  api.patch(`/invoices/${id}`, data);
+export const loadDemoDataset = () => api.post('/invoices/load-demo');
+
+export const authApi = {
+  login: (credentials: any) => api.post('/auth/login', credentials),
+  register: (data: any) => api.post('/auth/register', data),
+  logout: () => api.post('/auth/logout'),
+};
+
+export default api;

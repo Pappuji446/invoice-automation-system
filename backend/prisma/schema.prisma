@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum POSource {
+  ERP
+  EMAIL
+  LEARNED
+}
+
+model Tenant {
+  id        String   @id @default(cuid())
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  users     User[]
+  invoices  Invoice[]
+  pos       PurchaseOrder[]
+  auditLogs AuditLog[]
+  vendorMaps VendorMap[]
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  password  String
+  tenantId  String
+  createdAt DateTime  @default(now())
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  sessions  Session[]
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  userId       String
+  refreshToken String   // hashed
+  userAgent    String?
+  ipAddress    String?
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  user         User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model Invoice {
+  id            String   @id @default(uuid())
+  invoiceNumber String?
+  vendor        String?
+  amount        Float?
+  poNumber      String?
+  invoiceDate   String?
+  status        String   @default("PENDING") // PENDING, PROCESSING, VALID, ERROR, DUPLICATE
+  reason        String?
+  decisionReason String? // Detailed human-readable explanation of the logic result
+  matchType     String? // Exact | Near | null
+  percentDiff   Float?  // Amount difference percentage
+  errorMessage  String? // Detailed failure for debugging
+  fileUrl       String
+  fileHash      String? // SHA-256 Hash for deduplication
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id])
+  
+  // Extraction Metadata
+  extractionSource String? // AI | REGEX | OCR
+  extractionMs     Int?
+  confidence       Float?
+  normalizedVendor String?
+  needsReview      Boolean  @default(false)
+  
+  // Distributed Locking
+  processingOwner     String?
+  processingStartedAt DateTime?
+  
+  processedAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  auditLogs     AuditLog[]
+
+  @@unique([id, tenantId], name: "id_tenantId")
+  @@unique([tenantId, fileHash]) // Prevent duplicate uploads of same file by same tenant
+  @@index([tenantId, status])
+  @@index([tenantId, fileHash])
+  @@index([tenantId, poNumber])
+}
+
+model PurchaseOrder {
+  id        String   @id @default(cuid())
+  poNumber  String
+  amount    Float
+  vendor    String
+  date      DateTime?
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  source    POSource @default(ERP)
+  fileUrl   String?
+  createdAt DateTime @default(now())
+  grs       GoodsReceipt[]
+
+  @@unique([tenantId, poNumber])
+}
+
+model GoodsReceipt {
+  id              String   @id @default(cuid())
+  grNumber        String
+  poNumber        String
+  tenantId        String
+  po              PurchaseOrder @relation(fields: [poNumber, tenantId], references: [poNumber, tenantId])
+  receivedAmount  Float
+  fileUrl         String?
+  createdAt       DateTime @default(now())
+
+  @@unique([id, tenantId], name: "id_tenantId")
+  @@unique([grNumber, tenantId])
+}
+
+model VendorMap {
+  id         String   @id @default(cuid())
+  tenantId   String
+  rawName    String   // Canonical raw key
+  normalized String   // Chosen correctly named vendor
+  createdAt  DateTime @default(now())
+
+  tenant     Tenant   @relation(fields: [tenantId], references: [id])
+  @@unique([tenantId, rawName])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  action    String
+  metadata  Json?
+  invoiceId String?
+  invoice   Invoice? @relation(fields: [invoiceId], references: [id])
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  createdAt DateTime @default(now())
+}
