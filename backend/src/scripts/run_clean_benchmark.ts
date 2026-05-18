@@ -160,7 +160,7 @@ Total Due: $${invoice.amount.toFixed(2)}
   let correctReviews = 0;
   let perfectMatches = 0;
 
-  invoices.forEach(inv => {
+  invoices.forEach((inv: any) => {
     const truth = groundTruth[inv.invoiceNumber || ""];
     if (!truth) return;
 

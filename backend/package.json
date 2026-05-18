@@ -8,7 +8,7 @@
     "seed": "ts-node src/seed.ts",
     "generate": "prisma generate",
     "push": "prisma db push",
-    "build": "tsc",
+    "build": "prisma generate && tsc",
     "start": "node dist/index.js",
     "start:worker": "node dist/worker.js",
     "worker": "ts-node src/worker.ts",

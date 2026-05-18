@@ -42,7 +42,7 @@ router.get("/", authMiddleware, async (req, res) => {
 
     let avgMs = 0;
     if (recentInvoices.length > 0) {
-      const totalMs = recentInvoices.reduce((acc, inv) => {
+      const totalMs = recentInvoices.reduce((acc: any, inv: any) => {
         return acc + (inv.updatedAt.getTime() - inv.processingStartedAt!.getTime());
       }, 0);
       avgMs = totalMs / recentInvoices.length;
@@ -71,13 +71,13 @@ router.get("/", authMiddleware, async (req, res) => {
     });
 
     const total = extractionStats.length;
-    const aiSuccess = extractionStats.filter(s => s.extractionSource?.startsWith("HYBRID")).length;
-    const vendorExtracted = extractionStats.filter(s => s.vendor != null).length;
-    const dateExtracted = extractionStats.filter(s => s.invoiceDate != null).length;
-    const degradedCount = extractionStats.filter(s => (s.confidenceScores as any)?.state === 'DEGRADED').length;
-    const recoveryCount = extractionStats.filter(s => (s.confidenceScores as any)?.state === 'RECOVERY').length;
-    const skippedCount = extractionStats.filter(s => (s.confidenceScores as any)?.state === 'SKIPPED').length;
-    const avgScore = extractionStats.reduce((acc, s) => acc + (s.extractionScore || 0), 0) / (total || 1);
+    const aiSuccess = extractionStats.filter((s: any) => s.extractionSource?.startsWith("HYBRID")).length;
+    const vendorExtracted = extractionStats.filter((s: any) => s.vendor != null).length;
+    const dateExtracted = extractionStats.filter((s: any) => s.invoiceDate != null).length;
+    const degradedCount = extractionStats.filter((s: any) => (s.confidenceScores as any)?.state === 'DEGRADED').length;
+    const recoveryCount = extractionStats.filter((s: any) => (s.confidenceScores as any)?.state === 'RECOVERY').length;
+    const skippedCount = extractionStats.filter((s: any) => (s.confidenceScores as any)?.state === 'SKIPPED').length;
+    const avgScore = extractionStats.reduce((acc: any, s: any) => acc + (s.extractionScore || 0), 0) / (total || 1);
 
     // 5. Chaos & DB Health
     const chaosFaults = await prisma.invoice.count({
@@ -102,7 +102,7 @@ router.get("/", authMiddleware, async (req, res) => {
 
     let avgReviewTimeSec = 0;
     if (reviewedInvoices.length > 0) {
-      const totalSec = reviewedInvoices.reduce((acc, inv) => {
+      const totalSec = reviewedInvoices.reduce((acc: any, inv: any) => {
         return acc + (inv.reviewCompletedAt!.getTime() - inv.reviewStartedAt!.getTime()) / 1000;
       }, 0);
       avgReviewTimeSec = totalSec / reviewedInvoices.length;
@@ -144,7 +144,7 @@ router.get("/", authMiddleware, async (req, res) => {
           stabilityIndex: auditCount > 0 ? 0.99 : 1.0 // Placeholder logic for now
         },
         invoices: {
-          distribution: distribution.reduce((acc: any, curr) => {
+          distribution: distribution.reduce((acc: any, curr: any) => {
             acc[curr.status] = curr._count;
             return acc;
           }, {}),

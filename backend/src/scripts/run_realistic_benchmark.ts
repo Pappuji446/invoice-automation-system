@@ -75,14 +75,14 @@ async function runRealisticBenchmark(n = 20) {
     groundTruth[invoiceNumber] = { vendor: vendor.name, amount, po: poNumber };
 
     // 2. Create DB record
-    const invoice = await withRetry(() => prisma.invoice.create({
+    const invoice = (await withRetry(() => prisma.invoice.create({
       data: {
         tenantId,
         invoiceNumber,
         status: "PROCESSING",
         fileUrl: `mock/${invoiceNumber}.txt`
       }
-    }));
+    }))) as any;
 
     // 3. Run Intelligence Pipeline Directly
     console.log(`[${i+1}/${n}] Processing Chaotic Document: ${invoiceNumber}`);
@@ -202,7 +202,7 @@ async function runRealisticBenchmark(n = 20) {
   let poCorrect = 0;
   let perfectMatches = 0;
 
-  results.forEach(res => {
+  results.forEach((res: any) => {
     const truth = groundTruth[res.invoiceNumber || ""];
     if (!truth) return;
 

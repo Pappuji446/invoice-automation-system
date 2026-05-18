@@ -100,7 +100,7 @@ export async function processInvoice(invoiceId: string, tenantId: string, object
 
     const vendorAliases = new Map<string, string>();
     const { normalizeVendor } = require("../utils/validation");
-    rawAliases.forEach(a => {
+    rawAliases.forEach((a: any) => {
       vendorAliases.set(normalizeVendor(a.rawName), normalizeVendor(a.normalized));
     });
 

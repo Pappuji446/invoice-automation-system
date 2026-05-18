@@ -72,7 +72,7 @@ const worker = new Worker(
         }
       }), 2, 500, "Stale Reset");
 
-      const claimResult = await withRetry(() => prisma.invoice.updateMany({
+      const claimResult = (await withRetry(() => prisma.invoice.updateMany({
         where: {
           tenantId: invoice.tenantId,
           fileHash: invoice.fileHash,
@@ -86,7 +86,7 @@ const worker = new Worker(
           processingOwner: workerId,
           processingStartedAt: new Date()
         }
-      }), 2, 500, "Job Claim");
+      }), 2, 500, "Job Claim")) as { count: number };
 
       if (claimResult.count === 0) {
         logger.info({ cid, stage: "job_skipped", fileHash: invoice.fileHash, invoiceId: invoice.id }, "Group already claimed or processed, skipping.");

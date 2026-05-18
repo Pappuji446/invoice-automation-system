@@ -30,7 +30,7 @@ async function diagnose() {
   });
   console.log(`\n🔒 Stuck PROCESSING invoices: ${stuck.length}`);
   if (stuck.length > 0) {
-    console.table(stuck.map(s => ({
+    console.table(stuck.map((s: any) => ({
       id: s.id.slice(0, 8),
       owner: s.processingOwner || "NONE",
       started: s.processingStartedAt?.toISOString() || "NEVER",

@@ -44,7 +44,7 @@ router.post("/register", async (req: Request, res: Response) => {
     const hashedPassword = await hashPassword(password);
 
     // Atomic: Create Tenant -> Create User
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx: any) => {
       const tenant = await tx.tenant.create({
         data: { name: name || `${email.split('@')[0]}'s Org` }
       });

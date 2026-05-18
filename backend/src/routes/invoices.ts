@@ -452,7 +452,7 @@ router.get("/:id", authMiddleware, async (req: any, res) => {
       const normalize = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
       const target = normalize(invoice.poNumber);
       
-      const po = allPos.find(p => normalize(p.poNumber) === target);
+      const po = allPos.find((p: any) => normalize(p.poNumber) === target);
 
       if (po) {
           matchedPO = po;

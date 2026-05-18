@@ -151,7 +151,7 @@ async function runBenchmark(count: number = 20) {
   let correctReviews = 0;
   let perfectMatches = 0;
 
-  invoices.forEach(inv => {
+  invoices.forEach((inv: any) => {
     const truth = groundTruth[inv.invoiceNumber || ""];
     if (!truth) return;
 

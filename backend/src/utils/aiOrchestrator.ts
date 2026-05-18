@@ -94,7 +94,7 @@ class AIOrchestrator {
     
     // Check health from DB singleton
     const health = await prisma.aIHealth.findMany();
-    const findStatus = (p: string) => health.find(h => h.id === p);
+    const findStatus = (p: string) => health.find((h: any) => h.id === p);
 
     const candidates: AIProvider[] = ["gemini", "nvidia"];
     candidates.sort((a, b) => (a === preferred ? -1 : b === preferred ? 1 : 0));
@@ -177,7 +177,7 @@ class AIOrchestrator {
 
   public async getHealth(): Promise<Record<string, AIHealthState>> {
     const health = await prisma.aIHealth.findMany();
-    return health.reduce((acc: any, h) => {
+    return health.reduce((acc: any, h: any) => {
       acc[h.id] = h;
       return acc;
     }, {});

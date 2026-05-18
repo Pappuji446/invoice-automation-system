@@ -67,9 +67,9 @@ async function runEnterpriseStress(count: number = 1000, concurrency: number = 2
         _count: true
     });
     
-    const totalProcessed = counts.filter(c => c.status !== 'PENDING' && c.status !== 'PROCESSING').reduce((acc, c) => acc + (c as any)._count, 0);
-    const pending = counts.find(c => c.status === 'PENDING')?._count || 0;
-    const processing = counts.find(c => c.status === 'PROCESSING')?._count || 0;
+    const totalProcessed = counts.filter((c: any) => c.status !== 'PENDING' && c.status !== 'PROCESSING').reduce((acc: any, c: any) => acc + (c as any)._count, 0);
+    const pending = counts.find((c: any) => c.status === 'PENDING')?._count || 0;
+    const processing = counts.find((c: any) => c.status === 'PROCESSING')?._count || 0;
 
     process.stdout.write(`\r📊 Queue: ${pending} Pending | ${processing} Processing | ${totalProcessed} Done`);
     
