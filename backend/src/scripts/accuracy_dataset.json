@@ -1,0 +1,152 @@
+[
+  {
+    "invoice": {
+      "invoiceNumber": "INV-001",
+      "poNumber": "PO-2001",
+      "vendor": "Bioplex Ltd.",
+      "totalAmount": 1495
+    },
+    "po": {
+      "poNumber": "PO-2001",
+      "vendor": "BIOPLEX LTD",
+      "totalAmount": 1500
+    },
+    "expected": "VALID",
+    "reason": "Vendor normalized + amount within tolerance"
+  },
+  {
+    "invoice": {
+      "invoiceNumber": "INV-002",
+      "poNumber": "PO-2002",
+      "vendor": "ACME corporation",
+      "totalAmount": 2200
+    },
+    "po": {
+      "poNumber": "PO-2002",
+      "vendor": "ACME CORP",
+      "totalAmount": 2200
+    },
+    "expected": "VALID",
+    "reason": "Vendor suffix normalization"
+  },
+  {
+    "invoice": {
+      "invoiceNumber": "INV-003",
+      "poNumber": "PO-2003",
+      "vendor": "Nova Industries",
+      "totalAmount": 3200
+    },
+    "po": {
+      "poNumber": "PO-2003",
+      "vendor": "NOVA INDUSTRIES LLC",
+      "totalAmount": 3200
+    },
+    "expected": "VALID",
+    "reason": "Missing suffix but still match"
+  },
+  {
+    "invoice": {
+      "invoiceNumber": "INV-004",
+      "poNumber": "PO-2004",
+      "vendor": "The Alpha Co.",
+      "totalAmount": 4100
+    },
+    "po": {
+      "poNumber": "PO-2004",
+      "vendor": "ALPHA CO",
+      "totalAmount": 4100
+    },
+    "expected": "VALID",
+    "reason": "THE removed + normalization"
+  },
+  {
+    "invoice": {
+      "invoiceNumber": "INV-005",
+      "poNumber": "PO-2005",
+      "vendor": "Zenith Pvt. Ltd",
+      "totalAmount": 2745
+    },
+    "po": {
+      "poNumber": "PO-2005",
+      "vendor": "ZENITH PVT LIMITED",
+      "totalAmount": 2750
+    },
+    "expected": "VALID",
+    "reason": "Amount within tolerance + vendor normalization"
+  },
+  {
+    "invoice": {
+      "invoiceNumber": "INV-006",
+      "poNumber": "PO-2006",
+      "vendor": "Bioplex Ltd",
+      "totalAmount": 1700
+    },
+    "po": {
+      "poNumber": "PO-2006",
+      "vendor": "BIOPLEX LTD",
+      "totalAmount": 1500
+    },
+    "expected": "REVIEW",
+    "reason": "Amount outside tolerance"
+  },
+  {
+    "invoice": {
+      "invoiceNumber": "INV-007",
+      "poNumber": "PO-9999",
+      "vendor": "ACME CORP",
+      "totalAmount": 2200
+    },
+    "po": {
+      "poNumber": "PO-2007",
+      "vendor": "ACME CORP",
+      "totalAmount": 2200
+    },
+    "expected": "REVIEW",
+    "reason": "Wrong PO"
+  },
+  {
+    "invoice": {
+      "invoiceNumber": "INV-008",
+      "poNumber": "PO-2008",
+      "vendor": "Unknown Corp",
+      "totalAmount": 3000
+    },
+    "po": {
+      "poNumber": "PO-2008",
+      "vendor": "NOVA INDUSTRIES LLC",
+      "totalAmount": 3000
+    },
+    "expected": "REVIEW",
+    "reason": "Vendor mismatch"
+  },
+  {
+    "invoice": {
+      "invoiceNumber": "INV-009",
+      "poNumber": null,
+      "vendor": "Bioplex Ltd",
+      "totalAmount": 1500
+    },
+    "po": {
+      "poNumber": "PO-2009",
+      "vendor": "BIOPLEX LTD",
+      "totalAmount": 1500
+    },
+    "expected": "REVIEW",
+    "reason": "Missing PO"
+  },
+  {
+    "invoice": {
+      "invoiceNumber": "INV-010",
+      "poNumber": "PO-2010",
+      "vendor": "Zenith Pvt Limited",
+      "totalAmount": 2900
+    },
+    "po": {
+      "poNumber": "PO-2010",
+      "vendor": "ZENITH PVT LIMITED",
+      "totalAmount": 2750
+    },
+    "expected": "REVIEW",
+    "reason": "Amount too high"
+  }
+]

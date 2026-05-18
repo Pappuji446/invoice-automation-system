@@ -40,7 +40,7 @@ async function main() {
 
     for (const po of pos) {
       await prisma.purchaseOrder.upsert({
-        where: { id_tenantId: { id: po.id, tenantId: tenant.id } },
+        where: { id: po.id },
         update: { poNumber: po.poNumber, amount: po.amount, vendor: po.vendor },
         create: po,
       });

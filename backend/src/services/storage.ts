@@ -1,80 +1,186 @@
-import * as Minio from "minio";
-import fs from "fs";
+import { createClient } from "@supabase/supabase-js";
 import "dotenv/config";
+import { logger } from "../utils/logger";
+import crypto from "crypto";
+import fs from "fs-extra";
+import path from "path";
 
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
 const BUCKET_NAME = process.env.STORAGE_BUCKET || "invoices";
+const CACHE_DIR = path.join(process.cwd(), "cache");
 
-const minioClient = new Minio.Client({
-  endPoint: process.env.AWS_ENDPOINT?.replace(/^https?:\/\//, '') || "s3.amazonaws.com",
-  useSSL: process.env.AWS_ENDPOINT ? process.env.AWS_ENDPOINT.startsWith("https") : true,
-  accessKey: process.env.AWS_ACCESS_KEY_ID || "admin",
-  secretKey: process.env.AWS_SECRET_ACCESS_KEY || "password123",
-  region: process.env.AWS_REGION || "us-east-1",
-  pathStyle: process.env.AWS_PATH_STYLE === "true"
-} as any);
+// Ensure cache directory exists
+fs.ensureDirSync(CACHE_DIR);
 
-// Ensure bucket exists
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  throw new Error("Missing Supabase configuration. Ensure SUPABASE_URL and SUPABASE_ANON_KEY are set.");
+}
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// Memory Cache for Rendered Buffers (Edge Cache)
+const renderCache = new Map<string, { buffer: Buffer; timestamp: number }>();
+const CACHE_TTL = 1000 * 60 * 30; // 30 Minutes
+
 export const initStorage = async () => {
   try {
-    // Basic connectivity check: listBuckets is a simple way to verify access
-    await minioClient.listBuckets();
-    console.log(`Connected to S3-compatible storage at ${process.env.AWS_ENDPOINT || "s3.amazonaws.com"}`);
-
-    const exists = await minioClient.bucketExists(BUCKET_NAME);
-    if (!exists) {
-      try {
-        await minioClient.makeBucket(BUCKET_NAME, "us-east-1");
-        console.log(`Bucket '${BUCKET_NAME}' created.`);
-      } catch (err: any) {
-        // If the bucket exists, it means another call created it just after our existence check
-        if (err.code === "BucketAlreadyOwnedByYou" || err.code === "BucketAlreadyExists") {
-          console.log(`Bucket '${BUCKET_NAME}' already exists (handled race condition).`);
-        } else {
-          throw err;
-        }
-      }
+    const { data, error } = await supabase.storage.getBucket(BUCKET_NAME);
+    if (error) {
+      logger.error({ error: error.message }, "[Storage] Bucket check failed");
+      throw new Error(`Storage bucket '${BUCKET_NAME}' inaccessible: ${error.message}`);
     }
+    logger.info("[Storage] Supabase storage connected");
+    return true;
   } catch (error: any) {
-    console.error("[CRITICAL] Storage Connection Failed:", error.message);
-    throw new Error(`Storage is not reachable: ${error.message}`);
+    logger.error({ error: error.message }, "Supabase connection error");
+    throw error;
   }
 };
 
-export const uploadToStorage = async (filePath: string, fileName: string, tenantId: string) => {
-  const objectName = `${tenantId}/${Date.now()}-${fileName}`;
-  const fileStream = fs.createReadStream(filePath);
-  const fileStat = fs.statSync(filePath);
+/**
+ * MULTI-LEVEL DURABLE RETRIEVAL
+ * 1. Memory Cache (L1) - Instant
+ * 2. Disk Cache (L2) - High Speed
+ * 3. Supabase (Remote) - Durable Fallback with Backoff
+ */
+export const getObjectBuffer = async (objectName: string, cid: string = "system"): Promise<Buffer> => {
+  const cleanName = extractObjectName(objectName);
+  const cacheKey = crypto.createHash("md5").update(cleanName).digest("hex");
+  const diskCachePath = path.join(CACHE_DIR, `${cacheKey}.bin`);
 
-  await minioClient.putObject(BUCKET_NAME, objectName, fileStream, fileStat.size, {
-    "Content-Type": "application/pdf"
-  });
+  // 1. Check Memory Cache (L1)
+  const cached = renderCache.get(cacheKey);
+  if (cached && (Date.now() - cached.timestamp < CACHE_TTL)) {
+    logger.info({ cid, objectName: cleanName, source: "memory_cache" }, "Serving from L1 Memory Cache");
+    return cached.buffer;
+  }
+
+  // 2. Check Disk Cache (L2)
+  if (await fs.pathExists(diskCachePath)) {
+    try {
+      const buffer = await fs.readFile(diskCachePath);
+      logger.info({ cid, objectName: cleanName, source: "disk_cache" }, "Serving from L2 Disk Cache");
+      
+      // Warm up L1
+      renderCache.set(cacheKey, { buffer, timestamp: Date.now() });
+      return buffer;
+    } catch (diskErr) {
+      logger.warn({ cid, objectName: cleanName, error: diskErr }, "Disk cache read failed, falling back to storage");
+    }
+  }
+
+  // 3. Remote Retrieval with Exponential Backoff
+  let attempts = 0;
+  const maxAttempts = 3;
   
-  // Return full accessible URL for DB storage
-  if (process.env.STORAGE_PUBLIC_URL) {
-    return `${process.env.STORAGE_PUBLIC_URL}/${objectName}`;
+  while (attempts < maxAttempts) {
+    const startTime = Date.now();
+    try {
+      const { data, error } = await supabase.storage.from(BUCKET_NAME).download(cleanName);
+      
+      if (error || !data) throw error || new Error("No data returned");
+
+      const arrayBuffer = await data.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+      const latency = Date.now() - startTime;
+
+      logger.info({ cid, objectName: cleanName, latency, attempt: attempts + 1, source: "remote_storage" }, "Storage retrieval successful");
+
+      // Update Caches
+      renderCache.set(cacheKey, { buffer, timestamp: Date.now() });
+      await fs.writeFile(diskCachePath, buffer).catch(e => logger.warn({ error: e }, "Failed to write disk cache"));
+
+      return buffer;
+    } catch (err: any) {
+      // 3b. DO NOT RETRY ON 404 (File Not Found)
+      const isNotFound = err?.status === 404 || err?.message?.includes("Object not found") || err?.error === "Object not found";
+      
+      if (isNotFound) {
+        logger.info({ cid, objectName: cleanName }, "Object not found in storage (Expected Cache Miss)");
+        throw err; // Propagate 404 immediately
+      }
+
+      attempts++;
+      const latency = Date.now() - startTime;
+      logger.warn({ cid, objectName: cleanName, latency, attempt: attempts, error: err.message }, "Remote storage retrieval failed (Retrying)");
+      
+      if (attempts >= maxAttempts) {
+        logger.error({ cid, objectName: cleanName, totalAttempts: attempts }, "Durable retrieval failed after all retries");
+        throw err;
+      }
+      
+      await new Promise(r => setTimeout(r, Math.pow(2, attempts) * 1000));
+    }
   }
-  return `https://${BUCKET_NAME}.s3.${process.env.AWS_REGION || 'us-east-1'}.amazonaws.com/${objectName}`;
+
+  throw new Error("Durable retrieval unreachable");
 };
 
+/**
+ * DURABLE UPLOAD with Exponential Backoff
+ */
 export const uploadBuffer = async (buffer: Buffer, objectName: string, contentType: string) => {
-  await minioClient.putObject(BUCKET_NAME, objectName, buffer, buffer.length, {
-    "Content-Type": contentType,
-  });
-  if (process.env.STORAGE_PUBLIC_URL) {
-    return `${process.env.STORAGE_PUBLIC_URL}/${objectName}`;
+  let attempts = 0;
+  const maxAttempts = 3;
+
+  while (attempts < maxAttempts) {
+    try {
+      const { data, error } = await supabase.storage
+        .from(BUCKET_NAME)
+        .upload(objectName, buffer, {
+          contentType,
+          upsert: true,
+        });
+
+      if (error) throw error;
+      return objectName;
+    } catch (err: any) {
+      attempts++;
+      logger.warn({ objectName, attempt: attempts, error: err.message }, "[Storage] Upload failed (Retrying)");
+      
+      if (attempts >= maxAttempts) {
+        logger.error({ objectName, totalAttempts: attempts }, "[Storage] Durable upload failed after all retries");
+        throw err;
+      }
+      
+      await new Promise(r => setTimeout(r, Math.pow(2, attempts) * 1000));
+    }
   }
-  return `https://${BUCKET_NAME}.s3.${process.env.AWS_REGION || 'us-east-1'}.amazonaws.com/${objectName}`;
+  return objectName;
 };
 
-// Helper to extract objectName from full URL
+
+export const getDownloadUrl = async (objectName: string) => {
+  if (objectName.startsWith("http")) return objectName;
+  const { data: publicUrlData } = supabase.storage.from(BUCKET_NAME).getPublicUrl(objectName);
+  return publicUrlData.publicUrl;
+};
+
+export const getPreviewUrl = async (objectName: string) => {
+  return getDownloadUrl(objectName);
+};
+
+export const deleteFromStorage = async (urlOrName: string) => {
+  const cleanName = extractObjectName(urlOrName);
+  const { data, error } = await supabase.storage.from(BUCKET_NAME).remove([cleanName]);
+  if (error) throw error;
+  
+  // Invalidate Cache
+  const cacheKey = crypto.createHash("md5").update(cleanName).digest("hex");
+  renderCache.delete(cacheKey);
+  
+  return data;
+};
+
 const extractObjectName = (urlOrName: string) => {
   if (urlOrName.startsWith("http")) {
     try {
       const url = new URL(urlOrName);
-      // Pathname is like /invoices/tenant/123.pdf
-      const pathParts = url.pathname.split('/').filter(Boolean);
-      if (pathParts[0] === BUCKET_NAME) {
-        return pathParts.slice(1).join('/');
+      const pathParts = url.pathname.split("/storage/v1/object/public/").filter(Boolean);
+      if (pathParts.length > 0) {
+        const parts = pathParts[0].split("/");
+        if (parts[0] === BUCKET_NAME) return parts.slice(1).join("/");
       }
       return url.pathname.substring(1);
     } catch {
@@ -82,33 +188,4 @@ const extractObjectName = (urlOrName: string) => {
     }
   }
   return urlOrName;
-};
-
-export const getDownloadUrl = async (objectName: string) => {
-  const cleanName = extractObjectName(objectName);
-  return await minioClient.presignedUrl("GET", BUCKET_NAME, cleanName, 24 * 60 * 60);
-};
-
-export const getPreviewUrl = async (objectName: string) => {
-  const cleanName = extractObjectName(objectName);
-  return await minioClient.presignedUrl("GET", BUCKET_NAME, cleanName, 24 * 60 * 60, {
-    "response-content-disposition": "inline",
-    "response-content-type": "application/pdf"
-  });
-};
-
-// Function to read object into buffer (for worker)
-export const getObjectBuffer = async (objectName: string): Promise<Buffer> => {
-  const cleanName = extractObjectName(objectName);
-  const stream = await minioClient.getObject(BUCKET_NAME, cleanName);
-  return new Promise((resolve, reject) => {
-    const chunks: any[] = [];
-    stream.on("data", (chunk) => chunks.push(chunk));
-    stream.on("end", () => {
-      const result = Buffer.concat(chunks);
-      console.log(`[Storage] Downloaded ${objectName}: ${result.length} bytes`);
-      resolve(result);
-    });
-    stream.on("error", reject);
-  });
 };

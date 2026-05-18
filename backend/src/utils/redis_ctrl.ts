@@ -1,11 +1,6 @@
-import Redis from "ioredis";
+import connection from "../redis";
 
-export const redis = process.env.REDIS_URL 
-  ? new Redis(process.env.REDIS_URL) 
-  : new Redis({
-      host: process.env.REDIS_HOST || "redis",
-      port: parseInt(process.env.REDIS_PORT || "6379"),
-    });
+export const redis = connection;
 
 const CB_LUA_SCRIPT = `
 local failures_key = KEYS[1]

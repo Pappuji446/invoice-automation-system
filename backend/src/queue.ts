@@ -1,14 +1,9 @@
-import { Queue } from "bullmq";
-import "dotenv/config";
 
-// Consistent Redis connection for all BullMQ instances
-const connection = {
-  host: process.env.REDIS_HOST || "redis",
-  port: parseInt(process.env.REDIS_PORT || "6379"),
-};
+import { QueueFactory } from "./lib/queue/factory";
 
-export const invoiceQueue = new Queue("invoice-queue", {
-  connection,
-});
+// The main application queues
+export const invoiceQueue = QueueFactory.getQueue("invoice-queue");
+export const poSyncQueue = QueueFactory.getQueue("po-sync-queue");
 
-console.log(`Queue "invoice-queue" initialized`);
+// Export the factory for status/metrics usage
+export { QueueFactory };

@@ -429,7 +429,7 @@ async function runTests() {
       continue;
     }
 
-    const invoiceId = uploadRes.body.id;
+    const invoiceId = uploadRes.body.invoiceId || uploadRes.body.id;
     console.log(`  📤 Uploaded → ID: ${invoiceId}`);
 
     // Poll for completion
@@ -523,7 +523,7 @@ async function runTests() {
   fs.writeFileSync(corruptPath, Buffer.from("THIS IS NOT A PDF FILE AT ALL - RANDOM GARBAGE DATA " + crypto.randomUUID()));
   const corruptUpload = await uploadFile(corruptPath, true);
   if (corruptUpload.status === 201) {
-    const corruptInvoice = await pollInvoice(corruptUpload.body.id);
+    const corruptInvoice = await pollInvoice(corruptUpload.body.invoiceId || corruptUpload.body.id);
     if (corruptInvoice?.status === "ERROR" && corruptInvoice?.reason === "INVALID_PDF") {
       console.log(`  ✅ CORRUPTED PDF HANDLED: status=ERROR, reason=INVALID_PDF`);
       passedTests++;

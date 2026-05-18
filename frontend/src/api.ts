@@ -9,7 +9,8 @@ const api = axios.create({
 export const setupInterceptors = (accessToken: string | null, refresh: () => Promise<boolean>, logout: () => void) => {
   // Request Interceptor: Attach Bearer Token
   const reqInterceptor = api.interceptors.request.use((config) => {
-    if (accessToken) {
+    // Strictly validate JWT shape to prevent 'Bearer undefined', 'Bearer null', or short mock tokens
+    if (accessToken && typeof accessToken === 'string' && accessToken.length > 20 && accessToken !== 'undefined' && accessToken !== 'null') {
       config.headers.Authorization = `Bearer ${accessToken}`;
     }
     return config;
@@ -52,7 +53,19 @@ export const updateInvoiceStatus = (id: string, status: string, reason?: string)
   api.patch(`/invoices/${id}/status`, { status, reason });
 export const updateInvoiceData = (id: string, data: any) =>
   api.patch(`/invoices/${id}`, data);
+export const approveInvoice = (id: string, data: any) =>
+  api.patch(`/invoices/${id}/approve`, data);
 export const loadDemoDataset = () => api.post('/invoices/load-demo');
+export const deleteInvoicesBulk = () => api.delete('/invoices/bulk');
+export const deleteInvoicesSelective = (ids: string[]) => api.delete('/invoices', { data: { ids } });
+export const getPurchaseOrder = (poNumber: string) => api.get(`/po/${poNumber}`);
+export const deletePurchaseOrder = (poNumber: string) => api.delete(`/po/${poNumber}`);
+export const getPOs = () => api.get("/po");
+export const syncPOs = () => api.post("/po/sync");
+export const getPOSources = () => api.get("/po/sources");
+export const createPOSource = (data: { sourceType: string, sourceUrl: string }) => api.post("/po/sources", data);
+export const deletePOSource = (id: string) => api.delete(`/po/sources/${id}`);
+export const getMetrics = () => api.get('/metrics');
 
 export const authApi = {
   login: (credentials: any) => api.post('/auth/login', credentials),

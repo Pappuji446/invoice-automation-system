@@ -12,9 +12,10 @@ import { rateLimit } from "express-rate-limit";
 const router = Router();
 
 // Rate limiting: 5 attempts / 15 min per email
+// Rate limiting: Temporarily increased for stress testing
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 5,
+  max: 100, // Increased from 5 to allow recovery
   message: { error: "Too many attempts. Try again in 15 minutes." },
   standardHeaders: true,
   legacyHeaders: false,

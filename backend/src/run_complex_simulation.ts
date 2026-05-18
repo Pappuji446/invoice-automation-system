@@ -54,7 +54,7 @@ async function main() {
   for (const c of cases) {
     // Seed PO and GR
     await prisma.purchaseOrder.upsert({
-      where: { poNumber_tenantId: { poNumber: c.po, tenantId: tenant.id } },
+      where: { tenantId_poNumber: { poNumber: c.po, tenantId: tenant.id } },
       update: { amount: c.poAmount },
       create: { poNumber: c.po, amount: c.poAmount, vendor: 'Test Vendor', tenantId: tenant.id }
     });

@@ -1,0 +1,152 @@
+{
+  "invoice_Aaron Bergman_36258.pdf": {
+    "poNum": "CA-2012-AB10015140-40974",
+    "category": "vendor-alias",
+    "expectedAmount": 50.1,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Aaron Bergman_36259.pdf": {
+    "poNum": "CA-2012-AB10015140-40974",
+    "category": "amount-mismatch",
+    "expectedAmount": 58.11,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Aaron Bergman_36260.pdf": {
+    "poNum": "PO-BM-003",
+    "category": "review-trigger",
+    "expectedAmount": 0,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Aaron Bergman_39519.pdf": {
+    "poNum": "CA-2012-AB10015140-40958",
+    "category": "exact-match",
+    "expectedAmount": 22.17,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Aaron Hawkins_36651.pdf": {
+    "poNum": "CA-2012-AH10030140-41041",
+    "category": "vendor-alias",
+    "expectedAmount": 1353.08,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Aaron Hawkins_36652.pdf": {
+    "poNum": "CA-2012-AH10030140-41041",
+    "category": "amount-mismatch",
+    "expectedAmount": 17.15,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Aaron Hawkins_37425.pdf": {
+    "poNum": "US-2012-AH10030140-41206",
+    "category": "exact-match",
+    "expectedAmount": 160.94,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Aaron Hawkins_38460.pdf": {
+    "poNum": "CA-2012-AH10030140-41020",
+    "category": "exact-match",
+    "expectedAmount": 2037.92,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Aaron Hawkins_38461.pdf": {
+    "poNum": "PO-BM-009",
+    "category": "review-trigger",
+    "expectedAmount": 0,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Aaron Hawkins_40100.pdf": {
+    "poNum": "CA-2012-AH10030140-41273",
+    "category": "amount-mismatch",
+    "expectedAmount": 112.53,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Aaron Hawkins_40101.pdf": {
+    "poNum": "CA-2012-AH10030140-41273",
+    "category": "exact-match",
+    "expectedAmount": 58,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Aaron Hawkins_47905.pdf": {
+    "poNum": "CG-2012-AH1003033-41165",
+    "category": "exact-match",
+    "expectedAmount": 23581.71,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Aaron Hawkins_4820.pdf": {
+    "poNum": "MX-2012-AH1003082-41251",
+    "category": "vendor-alias",
+    "expectedAmount": 2724.57,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Aaron Hawkins_49674.pdf": {
+    "poNum": "UP-2013-AH10030137-41325",
+    "category": "amount-mismatch",
+    "expectedAmount": 8376.32,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Aaron Hawkins_6817.pdf": {
+    "poNum": "MX-2012-AH1003051-41205",
+    "category": "exact-match",
+    "expectedAmount": 10672.3,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Aaron Smayling_15978.pdf": {
+    "poNum": "IT-2012-AS1004564-40999",
+    "category": "exact-match",
+    "expectedAmount": 1910.35,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Aaron Smayling_35876.pdf": {
+    "poNum": "US-2012-AS10045140-41116",
+    "category": "vendor-alias",
+    "expectedAmount": 727.94,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Adam Bellavance_21617.pdf": {
+    "poNum": "IN-2012-AB1006059-41060",
+    "category": "amount-mismatch",
+    "expectedAmount": 6263.17,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Adam Hart_16384.pdf": {
+    "poNum": "ES-2012-AH10075139-41251",
+    "category": "exact-match",
+    "expectedAmount": 6208.84,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Adam Hart_30118.pdf": {
+    "poNum": "IN-2012-AH100757-41143",
+    "category": "exact-match",
+    "expectedAmount": 6637.37,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Adam Hart_30845.pdf": {
+    "poNum": "ID-2012-AH100757-41163",
+    "category": "vendor-alias",
+    "expectedAmount": 1866.95,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Adam Hart_36279.pdf": {
+    "poNum": "CA-2012-AH10075140-41228",
+    "category": "amount-mismatch",
+    "expectedAmount": 11.95,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Adam Shillingsburg_12471.pdf": {
+    "poNum": "IT-2012-AS1009091-41049",
+    "category": "exact-match",
+    "expectedAmount": 1620.65,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Adam Shillingsburg_40245.pdf": {
+    "poNum": "CA-2012-AS10090140-41266",
+    "category": "exact-match",
+    "expectedAmount": 16.13,
+    "expectedVendor": "SuperStore"
+  },
+  "invoice_Adam Shillingsburg_40952.pdf": {
+    "poNum": "PO-BM-025",
+    "category": "review-trigger",
+    "expectedAmount": 0,
+    "expectedVendor": "SuperStore"
+  }
+}

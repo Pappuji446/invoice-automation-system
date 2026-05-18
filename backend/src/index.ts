@@ -8,6 +8,8 @@ dotenv.config();
 import invoiceRoutes from "./routes/invoices";
 import authRoutes from "./routes/auth";
 import tenantRoutes from "./routes/tenants";
+import poRoutes from "./routes/pos";
+import metricsRoutes from "./routes/metrics";
 import { initStorage } from "./services/storage";
 import { logger } from "./utils/logger";
 import { prisma } from "./prisma";
@@ -38,27 +40,52 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/tenants", tenantRoutes);
 app.use("/api/invoices", invoiceRoutes);
+app.use("/api/po", poRoutes);
+app.use("/api/metrics", metricsRoutes);
+
+import aiRoutes from "./routes/ai";
+app.use("/api/ai", aiRoutes);
 
 // Health check
 app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
+// Test endpoint for pipeline verification
+app.post("/test-invoice", async (req, res) => {
+  const { invoiceId, tenantId, objectName } = req.body;
+  const { invoiceQueue } = require("./queue");
+  const job = await invoiceQueue.add("process-invoice", {
+    invoiceId: invoiceId || "test-id",
+    tenantId: tenantId || "test-tenant",
+    objectName: objectName || "test-object",
+    cid: `TEST-${Date.now()}`
+  });
+  console.log("JOB QUEUED:", job.id);
+  res.json({ jobId: job.id });
+});
+
 // Startup logic
 const startServer = async () => {
   try {
-    // Initialize services
-    await initStorage();
-
-    logger.info("Storage services synchronized.");
+    // Initialize services (Optional: can be moved to lazy init if preferred for serverless)
+    await initStorage().catch(err => logger.warn({ error: err.message }, "Storage init failed, but continuing..."));
     
-    app.listen(Number(port), '0.0.0.0', () => {
-      logger.info({ port, host: '0.0.0.0' }, `Hardened Server running on http://127.0.0.1:${port}`);
-    });
+    if (process.env.NODE_ENV !== 'test' && !process.env.VERCEL) {
+      app.listen(Number(port), '0.0.0.0', () => {
+        logger.info({ port, host: '0.0.0.0' }, `Hardened Server running on http://127.0.0.1:${port}`);
+      });
+    }
   } catch (error: any) {
-    logger.fatal({ error: error.message }, "Failed to start server due to service initialization failure");
-    process.exit(1); // Exit if critical services like MinIO are down
+    logger.fatal({ error: error.message }, "Failed to start server");
+    if (!process.env.VERCEL) process.exit(1); 
   }
 };
 
-startServer();
+// Only call startServer if this file is run directly (not imported)
+// In Vercel, the app will be imported by the handler.
+if (require.main === module) {
+  startServer();
+}
+
+export default app;

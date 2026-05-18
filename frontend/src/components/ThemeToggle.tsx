@@ -1,21 +1,41 @@
-import React from 'react';
-import { Sun, Moon } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Sun, Moon, Monitor } from 'lucide-react';
+import { themeManager } from '../utils/theme-manager';
+import type { Theme } from '../utils/theme-manager';
 
 export const ThemeToggle = () => {
-  const toggleTheme = () => {
-    const root = document.documentElement;
-    const isDark = root.classList.toggle("dark");
-    localStorage.setItem("theme", isDark ? "dark" : "light");
-  };
+  const [currentTheme, setCurrentTheme] = useState<Theme>(themeManager.getTheme());
+
+  useEffect(() => {
+    const handleThemeChange = (e: any) => {
+      setCurrentTheme(e.detail);
+    };
+
+    window.addEventListener('theme-change', handleThemeChange);
+    return () => window.removeEventListener('theme-change', handleThemeChange);
+  }, []);
+
+  const themes: { id: Theme; icon: any; label: string }[] = [
+    { id: 'light', icon: Sun, label: 'Light' },
+    { id: 'dark', icon: Moon, label: 'Dark' },
+    { id: 'system', icon: Monitor, label: 'System' },
+  ];
 
   return (
-    <button 
-      onClick={toggleTheme}
-      className="p-1.5 hover:bg-bg rounded-md text-textSecondary hover:text-textPrimary transition-colors border border-transparent hover:border-border"
-      title="Toggle theme"
-    >
-      <div className="dark:hidden"><Moon size={16} /></div>
-      <div className="hidden dark:block"><Sun size={16} /></div>
-    </button>
+    <div className="theme-toggle-group" role="radiogroup" aria-label="Theme selection">
+      {themes.map(({ id, icon: Icon, label }) => (
+        <button
+          key={id}
+          onClick={() => themeManager.applyTheme(id)}
+          className={`theme-toggle-btn ${currentTheme === id ? 'active' : ''}`}
+          role="radio"
+          aria-checked={currentTheme === id}
+          title={label}
+        >
+          <Icon size={14} />
+          <span className="sr-only">{label}</span>
+        </button>
+      ))}
+    </div>
   );
 };

@@ -7,7 +7,6 @@ export function canon(s?: string | null) {
   return s
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, "")           // Strip all non-alphanumeric noise
-    .replace(/^(PO|PONUMBER|INV|INVOICE)/, "") // Strip common prefixes
     .trim() || null;
 }
 
@@ -15,8 +14,7 @@ export function canonPO(str?: string | null): string {
   if (!str) return "";
   return str
     .toUpperCase()
-    .replace(/[^A-Z0-9]/g, "") // Keep only A-Z0-9 (removes spaces, dashes, punctuation)
-    .replace(/^(PO|INV)/, "")  // Remove common prefixes
+    .replace(/[^A-Z0-9]/g, "") // Keep only A-Z0-9
     .trim();
 }
 

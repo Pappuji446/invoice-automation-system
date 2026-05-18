@@ -1,4 +1,4 @@
-import { formatReason } from '../utils/formatters';
+import React from 'react';
 
 interface BadgeProps {
   type: 'status' | 'confidence';
@@ -8,39 +8,29 @@ interface BadgeProps {
 export const Badge: React.FC<BadgeProps> = ({ type, value }) => {
   if (type === 'status') {
     const status = (value as string).toUpperCase();
-    const styles: Record<string, string> = {
-      VALID: "bg-green/10 text-green",
-      ERROR: "bg-red/10 text-red",
-      DUPLICATE: "bg-gray-500/10 text-gray-400"
-    };
+    
+    let style = "bg-surface text-text-muted border-border";
+    if (status === 'VALID') style = "status-badge status-valid";
+    else if (status === 'REVIEW') style = "status-badge status-review";
+    else if (status === 'ERROR') style = "status-badge status-error";
+    else if (status === 'DUPLICATE') style = "status-badge border-border text-text-muted";
+    else if (status === 'PENDING' || status === 'PROCESSING') style = "status-badge status-pending";
 
     return (
-      <span className={`px-2 py-0.5 rounded text-[10px] font-bold tracking-tight ${styles[status] || "bg-gray-500/10 text-gray-400"}`}>
+      <span className={`status-badge ${style}`}>
         {status}
       </span>
     );
   }
 
-  // Confidence logic
-  const confidence = typeof value === 'string' ? parseFloat(value) : (value as number);
-  const { text: reasonText, tooltip } = formatReason(typeof value === 'string' ? value : undefined);
-  
-  let colorClass = "text-red bg-red/10";
-  let displayReason = reasonText || "Low confidence: requires review";
-
-  if (confidence > 0.9) {
-    colorClass = "text-green bg-green/10";
-    displayReason = "High confidence";
-  } else if (confidence > 0.70) {
-    colorClass = "text-yellow bg-yellow/10";
-    displayReason = "Moderate confidence";
-  }
+  // Confidence logic (restrained fallback if needed, but Table uses a bar now)
+  const confidence = typeof value === 'number' ? value : 0.5;
+  let style = "status-badge status-error";
+  if (confidence >= 0.85) style = "status-badge status-valid";
+  else if (confidence >= 0.70) style = "status-badge status-review";
 
   return (
-    <span 
-      className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-help ${colorClass}`}
-      title={tooltip || displayReason}
-    >
+    <span className={`status-badge ${style}`}>
       {Math.round(confidence * 100)}%
     </span>
   );

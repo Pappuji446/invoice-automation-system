@@ -8,15 +8,13 @@ interface StatCardProps {
 
 export const StatCard: React.FC<StatCardProps> = ({ label, value, icon }) => {
   return (
-    <div className="bg-surface border border-border p-3 rounded-md flex items-center gap-3 transition-colors">
-      {icon && <div className="p-2 bg-bg rounded">{icon}</div>}
-      <div>
-        <div className="text-[10px] uppercase font-bold tracking-wider text-textSecondary uppercase">
-          {label}
-        </div>
-        <div className="text-lg font-bold text-textPrimary leading-none mt-0.5">
-          {value}
-        </div>
+    <div className="infra-card flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <span className="text-label">{label}</span>
+        {icon && <div className="text-text-muted opacity-50">{icon}</div>}
+      </div>
+      <div className="heading-3 text-text-primary">
+        {value}
       </div>
     </div>
   );

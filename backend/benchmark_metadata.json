@@ -1,0 +1,9 @@
+{
+  "totalInvoices": 25,
+  "categories": {
+    "exactMatch": 11,
+    "vendorAlias": 5,
+    "amountMismatch": 6,
+    "reviewTrigger": 3
+  }
+}

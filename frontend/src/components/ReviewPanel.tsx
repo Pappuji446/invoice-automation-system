@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react'; // v2
-import { X, Save, Loader2, Download, AlertCircle, FileText, ExternalLink, Copy, Check } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Save, Loader2, Download, FileText, ExternalLink, Copy, Check, Cpu, Activity, RotateCw } from 'lucide-react';
 import { Badge } from './Badge';
-import { getInvoiceDetail } from '../api';
+import { getInvoiceDetail, deletePurchaseOrder } from '../api';
 import { useAuth } from '../context/AuthContext';
 
 interface ReviewPanelProps {
@@ -20,27 +20,66 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
     poNumber: invoice.poNumber || ''
   });
   const [previewMode, setPreviewMode] = useState<'invoice' | 'po'>('invoice');
+  const [renderKey, setRenderKey] = useState(0);
+
+  const retryPreview = () => setRenderKey(prev => prev + 1);
+
+  const fetchDetail = async () => {
+    setLoading(true);
+    try {
+      const res = await getInvoiceDetail(invoice.id);
+      setDetailedInvoice(res.data);
+      setEdits({
+        invoiceNumber: res.data.invoiceNumber || '',
+        vendor: res.data.vendor || '',
+        amount: res.data.amount || '',
+        poNumber: res.data.poNumber || ''
+      });
+    } catch (err) {
+      console.error("Fetch detail failed", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchDetail = async () => {
-      setLoading(true);
-      try {
-        const res = await getInvoiceDetail(invoice.id);
-        setDetailedInvoice(res.data);
-        setEdits({
-          invoiceNumber: res.data.invoiceNumber || '',
-          vendor: res.data.vendor || '',
-          amount: res.data.amount || '',
-          poNumber: res.data.poNumber || ''
-        });
-      } catch (err) {
-        console.error("Fetch detail failed", err);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchDetail();
   }, [invoice.id]);
+
+  const _handleDeletePO = async () => {
+    if (!detailedInvoice?.matchedPO) return;
+    const poNum = detailedInvoice.matchedPO.poNumber;
+    
+    if (!window.confirm(`Delete Purchase Order ${poNum}? This will remove the PO record and its document. This cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      await deletePurchaseOrder(poNum);
+      fetchDetail();
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.error || "Failed to delete PO";
+      alert(msg);
+    }
+  };
+
+  // Keyboard Shortcuts for Flow-State Review
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey && e.key === 'a') {
+        e.preventDefault();
+        handleApprove();
+      } else if (e.altKey && e.key === 's') {
+        e.preventDefault();
+        handleSave();
+      } else if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [edits, detailedInvoice]);
 
   const handleSave = () => {
     onSave(invoice.id, {
@@ -49,8 +88,16 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
     });
   };
 
+  const handleApprove = () => {
+    onSave(invoice.id, {
+      ...edits,
+      amount: edits.amount ? parseFloat(edits.amount.toString()) : null,
+      __isApproval: true 
+    });
+  };
+
   const getHighlightColor = (invoiceVal: any, poVal: any, type: 'text' | 'amount' | 'date' = 'text') => {
-    if (!poVal) return 'text-textPrimary';
+    if (!poVal) return 'text-text-primary';
     
     const normalize = (s: any) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     const invNorm = normalize(invoiceVal);
@@ -75,7 +122,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
   const amountDiff = detailedInvoice?.matchedPO 
     ? (parseFloat(String(detailedInvoice.amount || 0)) - parseFloat(String(detailedInvoice.matchedPO.amount || 0)))
     : 0;
-  const amountDiffPercent = detailedInvoice?.matchedPO && detailedInvoice.matchedPO.amount > 0
+  const _amountDiffPercent = detailedInvoice?.matchedPO && detailedInvoice.matchedPO.amount > 0
     ? (Math.abs(amountDiff) / detailedInvoice.matchedPO.amount) * 100
     : 0;
 
@@ -88,258 +135,324 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
   };
 
   const { accessToken } = useAuth();
+  const safeToken = (accessToken && typeof accessToken === 'string' && accessToken.length > 20 && accessToken !== 'undefined' && accessToken !== 'null') ? accessToken : '';
 
   return (
-    <div className="fixed inset-0 lg:relative lg:inset-auto z-40 flex flex-col w-full max-w-full lg:max-w-[800px] h-full bg-surface border-l border-border shadow-2xl lg:shadow-none animate-in slide-in-from-right duration-300">
+    <div className="fixed inset-0 lg:relative lg:inset-auto z-40 flex flex-col w-full max-w-full lg:max-w-[850px] h-full bg-surface border-l border-border animate-in slide-in-from-right duration-200">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-        <div className="flex items-center gap-3">
-          <h2 className="text-sm font-bold text-textPrimary uppercase tracking-tight">Invoice Review</h2>
-          <div className="flex items-center gap-1 bg-bg px-1.5 py-0.5 rounded border border-border/50">
-            <span className="text-[10px] text-textSecondary font-mono">
-              {invoice.id.split('-')[0]}
-            </span>
-            <button 
-              onClick={copyId}
-              className="p-1 hover:text-textPrimary text-textSecondary transition-colors"
-              title="Copy Full ID"
-            >
-              {copied ? <Check size={10} className="text-green" /> : <Copy size={10} />}
-            </button>
+      <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-bg/30">
+        <div className="flex items-center gap-4">
+          <div className="flex flex-col">
+            <span className="text-label">Audit Terminal</span>
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-black text-text-primary uppercase tracking-tight">Invoice Verification</h2>
+              <div className="px-1.5 py-0.5 bg-bg border border-border rounded text-[9px] font-mono text-text-muted flex items-center gap-1.5">
+                {invoice.id.split('-')[0]}
+                <button onClick={copyId} className="hover:text-text-primary transition-colors">
+                  {copied ? <Check size={10} className="text-success" /> : <Copy size={10} />}
+                </button>
+              </div>
+            </div>
           </div>
+        </div>
+        <div className="flex items-center gap-3">
           {detailedInvoice?.previewUrl && (
              <a 
                href={(() => {
                  const url = detailedInvoice.previewUrl;
                  if (url.startsWith('/api/')) {
                    const separator = url.includes('?') ? '&' : '?';
-                    return `${url}${separator}token=${encodeURIComponent(accessToken || '')}`;
+                    return `${url}${separator}token=${encodeURIComponent(safeToken)}`;
                  }
                  return url;
                })()}
                target="_blank" 
                rel="noopener noreferrer"
-               className="text-textSecondary hover:text-textPrimary transition-colors"
+               className="infra-btn-secondary !p-2"
                title="View Original Document"
              >
                <ExternalLink size={14} />
              </a>
           )}
+          <button onClick={onClose} className="p-2 text-text-muted hover:text-text-primary transition-colors">
+            <X size={20} />
+          </button>
         </div>
-        <button onClick={onClose} className="p-1 hover:bg-bg rounded-md text-textSecondary transition-colors">
-          <X size={18} />
-        </button>
       </div>
 
       <div className="flex flex-1 overflow-hidden h-full">
-        {/* LEFT: DETAIL VIEW & FORM (40%) */}
-        <div className="w-full lg:w-2/5 flex flex-col border-r border-border overflow-y-auto scrollbar-hide">
-          <div className="p-4 space-y-4">
-            {/* Summary Banner */}
-            {detailedInvoice?.matchedPO && (
-              <div className={`p-3 rounded-md border flex items-start gap-3 ${detailedInvoice.status === 'VALID' ? 'bg-green/5 border-green/20' : 'bg-red/5 border-red/20'}`}>
-                <AlertCircle size={16} className={detailedInvoice.status === 'VALID' ? 'text-green' : 'text-red'} />
-                <div className="space-y-1">
-                  <p className="text-[11px] font-bold text-textPrimary">
-                    PO matched with {(detailedInvoice.confidence * 100).toFixed(0)}% confidence
-                  </p>
-                  <p className="text-[10px] text-textSecondary">
-                    Amount difference: <span className="font-mono font-bold">${amountDiff.toFixed(2)}</span> ({amountDiffPercent.toFixed(1)}%)
-                  </p>
+        {/* LEFT: DETAIL VIEW & FORM (45%) */}
+        <div className="w-full lg:w-[400px] flex flex-col border-r border-border overflow-y-auto scrollbar-hide bg-bg/10">
+          <div className="p-5 space-y-6">
+            
+            {/* COMPARISON ENGINE */}
+            <div className="infra-card overflow-hidden">
+              <div className="px-4 py-3 border-b border-border bg-bg-secondary flex justify-between items-center">
+                <span className="text-label flex items-center gap-2">
+                   <Activity size={12} />
+                   Comparison Registry
+                </span>
+                <Badge type="status" value={detailedInvoice?.status || invoice.status} />
+              </div>
+              
+              <div className="p-4 space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                   <div className="space-y-4">
+                      <span className="text-[9px] font-black text-text-muted uppercase tracking-tighter">Extracted Data</span>
+                      {[
+                        { label: 'Entity', value: detailedInvoice?.vendor, color: getHighlightColor(detailedInvoice?.vendor, detailedInvoice?.matchedPO?.vendor) },
+                        { label: 'Registry Ref', value: detailedInvoice?.poNumber, color: getHighlightColor(detailedInvoice?.poNumber, detailedInvoice?.matchedPO?.poNumber) },
+                        { label: 'Gross Value', value: detailedInvoice?.amount ? `$${parseFloat(String(detailedInvoice.amount)).toFixed(2)}` : '---', color: getHighlightColor(detailedInvoice?.amount, detailedInvoice?.matchedPO?.amount, 'amount') },
+                        { label: 'Issue Date', value: detailedInvoice?.invoiceDate }
+                      ].map((item, idx) => (
+                        <div key={idx}>
+                          <p className="text-[8px] font-bold text-text-muted uppercase mb-0.5">{item.label}</p>
+                          <p className={`text-[12px] font-bold truncate ${item.color || 'text-text-primary'}`}>
+                            {item.value || '---'}
+                          </p>
+                        </div>
+                      ))}
+                   </div>
+
+                   <div className="border-l border-border pl-4 space-y-4">
+                      <span className="text-[9px] font-black text-text-muted uppercase tracking-tighter">System Reference</span>
+                      {[
+                        { label: 'PO Entity', value: detailedInvoice?.matchedPO?.vendor },
+                        { label: 'PO Registry', value: detailedInvoice?.matchedPO?.poNumber },
+                        { label: 'PO Value', value: detailedInvoice?.matchedPO?.amount ? `$${parseFloat(String(detailedInvoice.matchedPO.amount)).toFixed(2)}` : '---' },
+                        { label: 'PO Date', value: detailedInvoice?.matchedPO?.date ? new Date(detailedInvoice.matchedPO.date).toISOString().split('T')[0] : '---' }
+                      ].map((item, idx) => (
+                        <div key={idx}>
+                          <p className="text-[8px] font-bold text-text-muted uppercase mb-0.5">{item.label}</p>
+                          <p className="text-[12px] font-bold text-text-secondary truncate">
+                            {item.value || '---'}
+                          </p>
+                        </div>
+                      ))}
+                   </div>
+                </div>
+
+                <div className="pt-3 border-t border-border">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[8px] font-black text-text-muted uppercase tracking-tighter">Decision Reasoning</span>
+                    <p className={`text-[11px] font-bold leading-relaxed ${(detailedInvoice?.status || invoice.status) === 'VALID' ? 'text-green' : 'text-yellow'}`}>
+                      {detailedInvoice?.decisionReason || invoice.decisionReason || 'System awaiting final consensus verification.'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* TRUST LAYER: CONSENSUS TRACE */}
+            {detailedInvoice?.debugTrace && Array.isArray(detailedInvoice.debugTrace) && (
+              <div className="infra-card p-4 space-y-4 bg-bg/30 border-dashed border-purple/30">
+                <div className="flex items-center justify-between">
+                   <h3 className="text-label flex items-center gap-2">
+                     <Cpu size={12} className="text-purple" />
+                     Pipeline Audit Trace
+                   </h3>
+                   <span className="px-1.5 py-0.5 bg-purple/10 border border-purple/20 rounded text-[8px] font-mono text-purple tracking-widest">
+                     DEBUG_v3
+                   </span>
+                </div>
+                <div className="space-y-3">
+                  {detailedInvoice.debugTrace.map((entry: any, i: number) => (
+                    <div key={i} className="flex flex-col gap-1 border-l-2 border-purple/20 pl-3 py-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[9px] font-black text-purple uppercase tracking-tight">{entry.stage || 'STAGE'}</span>
+                        {entry.latencyMs && <span className="text-[8px] font-mono text-text-muted">{entry.latencyMs}ms</span>}
+                      </div>
+                      <p className="text-[10px] text-text-primary font-bold leading-tight">
+                        {entry.explanation || entry.reason || entry.error || 'Stage executed successfully'}
+                      </p>
+                      {entry.source && <span className="text-[8px] text-text-muted uppercase tracking-widest">Source: {entry.source}</span>}
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
 
-            {/* COMPARISON VIEW */}
-            <div className="bg-bg/50 border border-border rounded-md overflow-hidden shadow-sm">
-              <div className="px-3 py-2 bg-bg border-b border-border flex justify-between items-center">
-                <h3 className="text-[10px] font-black uppercase text-textSecondary tracking-widest">Comparison</h3>
-                <Badge type="status" value={detailedInvoice?.status || invoice.status} />
+            {/* VALIDATION TRACE */}
+            {detailedInvoice?.confidenceScores && (
+              <div className="infra-card p-4 space-y-4 bg-bg/30 border-dashed">
+                {(() => {
+                  const safeConf = (v: any) => { const n = typeof v === 'number' && Number.isFinite(v) ? v : 0; return Math.max(0, Math.min(1, n)); };
+                  const scores = detailedInvoice.confidenceScores as any;
+                  const state = scores?.state || 'VALID';
+                  const globalScore = safeConf(detailedInvoice.extractionScore);
+                  
+                  return (
+                    <>
+                      <div className="flex items-center justify-between">
+                         <h3 className="text-label flex items-center gap-2">
+                           <Activity size={12} className={state === 'VALID' ? 'text-success' : 'text-warning'} />
+                           Field Integrity
+                         </h3>
+                         <div className="text-[10px] font-black text-text-muted uppercase flex items-center gap-3">
+                            <span>
+                              Global Status: <span className={state === 'VALID' ? (globalScore >= 0.85 ? 'text-green' : 'text-red') : 'text-yellow'}>
+                                {state === 'VALID' ? `${(globalScore * 100).toFixed(0)}%` : state}
+                              </span>
+                            </span>
+                         </div>
+                      </div>
+                      
+                      <div className="grid grid-cols-1 gap-3">
+                        {Object.entries(scores.fields || {})
+                          .map(([field, rawScore]) => {
+                            const score = safeConf(rawScore);
+                            const isDegraded = state !== 'VALID';
+                            return (
+                              <div key={field} className="space-y-1">
+                                <div className="flex justify-between items-center text-[9px] font-bold uppercase">
+                                  <span className="text-text-muted">{field.replace(/([A-Z])/g, ' $1')}</span>
+                                  <span className={isDegraded ? 'text-yellow' : (score >= 0.85 ? 'text-green' : score >= 0.7 ? 'text-yellow' : 'text-red')}>
+                                    {isDegraded ? state : `${(score * 100).toFixed(0)}%`}
+                                  </span>
+                                </div>
+                                <div className="h-1 bg-border rounded-full overflow-hidden">
+                                  <div 
+                                    className={`h-full ${isDegraded ? 'bg-yellow' : (score >= 0.85 ? 'bg-green' : score >= 0.7 ? 'bg-yellow' : 'bg-red')}`}
+                                    style={{ width: `${isDegraded ? 100 : score * 100}%` }}
+                                  />
+                                </div>
+                              </div>
+                            );
+                          })}
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
-              
-              <div className="p-3 space-y-3">
-                <div className="grid grid-cols-2 gap-4 border-b border-border/50 pb-3">
-                  <div>
-                    <label className="text-[8px] font-bold text-textSecondary uppercase block mb-1">Invoice Data</label>
-                    <div className="space-y-3">
-                       <div>
-                         <p className="text-[9px] text-textSecondary uppercase">Vendor</p>
-                         <p className={`text-xs font-bold truncate ${getHighlightColor(detailedInvoice?.vendor, detailedInvoice?.matchedPO?.vendor)}`}>
-                           {detailedInvoice?.vendor || '---'}
-                         </p>
-                       </div>
-                       <div>
-                         <p className="text-[9px] text-textSecondary uppercase">PO Number</p>
-                         <p className={`text-xs font-bold ${getHighlightColor(detailedInvoice?.poNumber, detailedInvoice?.matchedPO?.poNumber)}`}>
-                           {detailedInvoice?.poNumber || '---'}
-                         </p>
-                       </div>
-                       <div>
-                         <p className="text-[9px] text-textSecondary uppercase">Amount</p>
-                         <p className={`text-xs font-bold ${getHighlightColor(detailedInvoice?.amount, detailedInvoice?.matchedPO?.amount, 'amount')}`}>
-                           ${parseFloat(String(detailedInvoice?.amount || 0)).toFixed(2)}
-                         </p>
-                       </div>
-                       <div>
-                         <p className="text-[9px] text-textSecondary uppercase">Date</p>
-                         <p className="text-xs font-bold text-textPrimary">
-                           {detailedInvoice?.invoiceDate || '---'}
-                         </p>
-                       </div>
-                    </div>
-                  </div>
+            )}
 
-                  <div className="border-l border-border/50 pl-4">
-                    <label className="text-[8px] font-bold text-textSecondary uppercase block mb-1">Matched PO</label>
-                    <div className="space-y-3 opacity-80">
-                       <div>
-                         <p className="text-[9px] text-textSecondary uppercase">Vendor</p>
-                         <p className="text-xs font-bold text-textPrimary truncate">
-                           {detailedInvoice?.matchedPO?.vendor || '---'}
-                         </p>
-                       </div>
-                       <div>
-                         <p className="text-[9px] text-textSecondary uppercase">PO Number</p>
-                         <p className="text-xs font-bold text-textPrimary">
-                           {detailedInvoice?.matchedPO?.poNumber || '---'}
-                         </p>
-                       </div>
-                       <div>
-                         <p className="text-[9px] text-textSecondary uppercase">Amount</p>
-                         <p className="text-xs font-bold text-textPrimary">
-                           ${parseFloat(String(detailedInvoice?.matchedPO?.amount || 0)).toFixed(2)}
-                         </p>
-                       </div>
-                       <div>
-                         <p className="text-[9px] text-textSecondary uppercase">Date</p>
-                         <p className="text-xs font-bold text-textPrimary">
-                           {detailedInvoice?.matchedPO?.date ? new Date(detailedInvoice.matchedPO.date).toISOString().split('T')[0] : '---'}
-                         </p>
-                       </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-1">
-                  <p className={`text-[10px] font-medium ${(detailedInvoice?.status || invoice.status) === 'VALID' ? 'text-green' : 'text-red'}`}>
-                    {detailedInvoice?.decisionReason || invoice.decisionReason}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Editable Fields for Correction */}
+            {/* MANUAL ADJUSTMENT */}
             <div className="space-y-4 pt-2">
-               <h3 className="text-[10px] font-black uppercase text-textSecondary tracking-widest">Manual Correction</h3>
-               {['invoiceNumber', 'vendor', 'amount', 'poNumber'].map((field) => (
-                 <div key={field} className="space-y-1.5">
-                   <label className="text-[10px] font-bold text-textSecondary uppercase italic">
-                     {field.replace(/([A-Z])/g, ' $1').trim()}
-                   </label>
-                   <div className="relative group">
+               <h3 className="text-[10px] font-black uppercase text-text-muted tracking-widest">Manual Adjustment</h3>
+               <div className="grid grid-cols-2 gap-3">
+                 {['invoiceNumber', 'vendor', 'amount', 'poNumber'].map((field) => (
+                   <div key={field} className="space-y-1.5">
+                     <label className="text-[9px] font-bold text-text-muted uppercase">
+                       {field.replace(/([A-Z])/g, ' $1').trim()}
+                     </label>
                      <input 
                        value={edits[field as keyof typeof edits]} 
                        onChange={(e) => setEdits({...edits, [field]: e.target.value})}
-                       className="w-full bg-bg/50 border border-border rounded px-3 py-2 text-sm text-textPrimary focus:outline-none focus:ring-1 focus:ring-green/50 focus:border-green/50 transition-all font-medium"
-                       placeholder={`Enter ${field}...`}
+                       className="w-full bg-surface border border-border rounded px-3 py-1.5 text-xs text-text-primary focus:outline-none focus:border-text-primary transition-all font-bold"
+                       placeholder="..."
                      />
                    </div>
-                 </div>
-               ))}
+                 ))}
+               </div>
             </div>
           </div>
 
           {/* Action Footer */}
-          <div className="mt-auto p-4 border-t border-border bg-bg/30">
-            <button 
-              onClick={handleSave}
-              className="w-full bg-textPrimary text-surface py-2.5 rounded font-bold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2 group"
-            >
-              <Save size={16} className="group-hover:scale-110 transition-transform" />
-              Save & Revalidate
-            </button>
+          <div className="mt-auto p-5 border-t border-border bg-bg/50 space-y-3">
+            <div className="flex gap-3">
+              <button 
+                onClick={handleSave}
+                className="infra-btn-secondary flex-1 flex items-center justify-center gap-2 h-10 uppercase tracking-widest text-[10px]"
+                title="Save changes without final approval (Alt+S)"
+              >
+                <Save size={14} />
+                Stage (Alt+S)
+              </button>
+              <button 
+                onClick={handleApprove}
+                className="infra-btn-primary flex-[1.5] flex items-center justify-center gap-2 h-10 uppercase tracking-widest text-[10px]"
+                title="Finalize and move to ERP (Alt+A)"
+              >
+                <Check size={14} />
+                Finalize Audit (Alt+A)
+              </button>
+            </div>
+            <p className="text-[8px] font-bold text-text-muted text-center uppercase tracking-tighter">
+              Press <span className="text-text-secondary">ESC</span> to cancel • <span className="text-text-secondary">ALT+A</span> to finalize
+            </p>
           </div>
         </div>
 
         {/* RIGHT: PREVIEW (60%) */}
-        <div className="hidden lg:flex lg:w-3/5 flex-col bg-bg/10 relative">
+        <div className="hidden lg:flex lg:flex-1 flex-col bg-bg relative">
           {/* Document Switcher */}
-          {detailedInvoice?.poPreviewUrl && (
-            <div className="absolute top-4 left-4 z-20 flex bg-surface/80 backdrop-blur-md border border-border rounded-lg p-0.5 shadow-lg">
+          {(detailedInvoice?.poPreviewUrl || edits.poNumber) && (
+            <div className="absolute top-4 left-4 z-20 flex bg-surface border border-border rounded p-0.5 shadow-sm">
               <button 
                 onClick={() => setPreviewMode('invoice')}
-                className={`px-3 py-1.5 text-[10px] font-bold rounded-md transition-all ${previewMode === 'invoice' ? 'bg-textPrimary text-surface shadow-sm' : 'text-textSecondary hover:text-textPrimary'}`}
+                className={`px-3 py-1 text-[9px] font-black uppercase tracking-widest rounded transition-all ${previewMode === 'invoice' ? 'bg-text-primary text-bg' : 'text-text-muted hover:text-text-primary'}`}
               >
-                INVOICE
+                Telemetry
               </button>
               <button 
                 onClick={() => setPreviewMode('po')}
-                className={`px-3 py-1.5 text-[10px] font-bold rounded-md transition-all ${previewMode === 'po' ? 'bg-textPrimary text-surface shadow-sm' : 'text-textSecondary hover:text-textPrimary'}`}
+                className={`px-3 py-1 text-[9px] font-black uppercase tracking-widest rounded transition-all ${previewMode === 'po' ? 'bg-text-primary text-bg' : 'text-text-muted hover:text-text-primary'}`}
               >
-                PURCHASE ORDER
+                Registry Ref
               </button>
             </div>
           )}
 
           {loading ? (
-             <div className="flex-1 flex flex-col items-center justify-center gap-4 text-textSecondary p-10 text-center">
+             <div className="flex-1 flex flex-col items-center justify-center gap-4 text-text-muted p-10 text-center">
                 <Loader2 className="animate-spin" size={32} />
-                <p className="text-sm font-medium">Fetching secure document stream...</p>
+                <p className="text-xs font-bold uppercase tracking-widest">Stream Initializing...</p>
              </div>
           ) : (previewMode === 'invoice' ? detailedInvoice?.previewUrl : detailedInvoice?.poPreviewUrl) ? (
             <div className="flex-1 flex flex-col relative h-full">
                <div className="absolute top-4 right-4 z-10 flex gap-2">
-                  <a 
-                    href={previewMode === 'invoice' ? detailedInvoice?.downloadUrl : detailedInvoice?.poDownloadUrl} 
-                    download 
-                    className="p-2 bg-surface border border-border rounded-md shadow-sm hover:bg-bg transition-colors text-textSecondary"
-                    title={previewMode === 'invoice' ? "Download Invoice" : "Download PO"}
+                  <button 
+                    onClick={retryPreview}
+                    className="infra-btn-secondary !p-2"
+                    title="Retry Infrastructure Connection"
                   >
-                    <Download size={16} />
+                    <RotateCw size={14} />
+                  </button>
+                  <a 
+                    href={`/api/invoices/${invoice.id}/download?token=${encodeURIComponent(safeToken)}`} 
+                    download 
+                    className="infra-btn-secondary !p-2"
+                  >
+                    <Download size={14} />
                   </a>
                </div>
                {!accessToken ? (
-                 <div className="flex-1 flex items-center justify-center text-textSecondary text-xs">
-                    Authenticating document stream...
+                 <div className="flex-1 flex items-center justify-center text-text-muted text-[10px] font-bold uppercase tracking-widest">
+                    Authenticating Stream...
                  </div>
                ) : (
                  <iframe 
-                  key={`${previewMode}-${invoice.id}`}
+                  key={`${previewMode}-${invoice.id}-${renderKey}`}
                   src={(() => {
-                    let url = previewMode === 'invoice' ? detailedInvoice?.previewUrl || detailedInvoice?.fileUrl : detailedInvoice?.poPreviewUrl || detailedInvoice?.poDownloadUrl;
+                    let url = previewMode === 'invoice' 
+                      ? detailedInvoice?.previewUrl || detailedInvoice?.fileUrl 
+                      : (detailedInvoice?.poPreviewUrl || (edits.poNumber ? `/api/po/${edits.poNumber}/render` : null));
+                      
                     if (!url) return '';
-                    
-                    // Force backend proxy if a non-API URL is detected
-                    if (!url.startsWith('/api/')) {
-                      return `/api/invoices/${invoice.id}/render?type=${previewMode === 'invoice' ? 'invoice' : 'po'}${url.includes('token=') ? '' : `&token=${encodeURIComponent(accessToken || '')}`}`;
-                    }
-
                     if (url.startsWith('/api/')) {
                       const separator = url.includes('?') ? '&' : '?';
-                      return `${url}${separator}token=${encodeURIComponent(accessToken || '')}`;
+                      return `${url}${separator}token=${encodeURIComponent(safeToken)}&v=${renderKey}`;
                     }
                     return url;
                   })()}
                   className="w-full h-full border-none bg-white"
                   width="100%"
                   height="100%"
-                  title={previewMode === 'invoice' ? "Invoice Preview" : "PO Preview"}
-                  onLoad={() => {
-                    const url = previewMode === 'invoice' ? detailedInvoice?.previewUrl || detailedInvoice?.fileUrl : detailedInvoice?.poPreviewUrl || detailedInvoice?.poDownloadUrl;
-                    console.log("FILE URL LOADED:", url);
-                  }}
+                  title="Document Preview"
                  />
                )}
             </div>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center gap-6 text-textSecondary p-10 text-center">
-              <div className="p-6 bg-surface border border-border border-dashed rounded-full">
-                <FileText size={48} className="opacity-20" />
-              </div>
-              <div className="space-y-2">
-                <p className="text-sm font-bold text-textPrimary">Preview Unavailable</p>
-                <p className="text-xs leading-relaxed max-w-[200px] mx-auto">This document either failed to process or was manually uploaded without archival tracking.</p>
-              </div>
+            <div className="flex-1 flex flex-col items-center justify-center gap-4 text-text-muted p-10 text-center">
+              <FileText size={48} className="opacity-10" />
+              <p className="text-[10px] font-bold uppercase tracking-widest">Preview Stream Unavailable</p>
+              <button 
+                onClick={retryPreview}
+                className="infra-btn-secondary mt-4 flex items-center gap-2 text-[9px] font-black uppercase"
+              >
+                <RotateCw size={12} />
+                <span>Retry Connection</span>
+              </button>
             </div>
           )}
         </div>

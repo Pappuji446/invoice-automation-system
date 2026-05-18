@@ -1,96 +1,78 @@
 @import "tailwindcss";
+@import "./styles/design-system.css";
+@import "./styles/layout.css";
+@import "./styles/components.css";
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
-/* THEME TOKENS */
+/* THEME TOKENS (Tailwind V4 Mapping) */
 @theme {
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-border: var(--border);
-  --color-textPrimary: var(--text-primary);
-  --color-textSecondary: var(--text-secondary);
-  --color-green: var(--green);
-  --color-red: var(--red);
-  --color-yellow: var(--yellow);
+  --color-bg: var(--bg-primary);
+  --color-surface: var(--surface-primary);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border-medium);
+  --color-border-strong: var(--border-strong);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  
+  --color-brand: var(--brand);
+  --color-green: var(--success);
+  --color-red: var(--error);
+  --color-yellow: var(--warning);
+  --color-blue: var(--info);
   
   --font-sans: 'Inter', ui-sans-serif, system-ui;
 }
 
-/* LIGHT THEME (Ramp Inspired) */
-:root {
-  --bg: #f8fafc;
-  --surface: #ffffff;
-  --border: #e5e7eb;
-  --text-primary: #0f172a;
-  --text-secondary: #64748b;
-
-  --green: #16a34a;
-  --red: #dc2626;
-  --yellow: #d97706;
-}
-
-/* DARK THEME (Brex Inspired) */
-.dark {
-  --bg: #0f172a;
-  --surface: #111827;
-  --border: #1f2937;
-  --text-primary: #e5e7eb;
-  --text-secondary: #9ca3af;
-
-  --green: #22c55e;
-  --red: #ef4444;
-  --yellow: #f59e0b;
-}
-
 @layer base {
   body {
-    background-color: var(--bg);
+    background-color: var(--bg-primary);
     color: var(--text-primary);
-    transition-property: color, background-color;
-    transition-duration: 200ms;
+    transition: background-color 0.2s ease, color 0.2s ease;
     -webkit-font-smoothing: antialiased;
     font-family: 'Inter', sans-serif;
+    letter-spacing: -0.011em;
   }
 }
 
+/* Maintain backward compatibility for infra-* classes if needed, 
+   but they are now defined in components.css or mapped here */
 @layer components {
-  /* High-density layout tokens */
-  .dense-table-th {
-    padding: 0.5rem 1rem;
-    background-color: var(--surface);
-    text-align: left;
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-secondary);
-    border-bottom: 1px solid var(--border);
-    position: sticky;
-    top: 0;
-    z-index: 10;
-  }
-  
-  .dense-table-td {
-    padding: 0.75rem 1rem;
-    font-size: 0.875rem;
-    border-bottom: 1px solid var(--border);
-    transition-property: color, background-color;
-    transition-duration: 200ms;
+  .infra-btn-primary {
+    @apply px-4 py-2 bg-text-primary text-bg font-bold text-xs rounded transition-all hover:opacity-90 active:scale-[0.98];
   }
 
-  .glass-card {
-    background-color: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  .infra-btn-secondary {
+    @apply px-4 py-2 bg-surface border border-border text-text-primary font-bold text-xs rounded transition-all hover:bg-surface-hover active:scale-[0.98];
   }
+
+  .status-badge {
+    @apply px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest border;
+  }
+
+  .status-valid { @apply bg-green/10 text-green border-green/20; }
+  .status-review { @apply bg-yellow/10 text-yellow border-yellow/20; }
+  .status-error { @apply bg-red/10 text-red border-red/20; }
+  .status-pending { @apply bg-blue/10 text-blue border-blue/20; }
 }
 
-/* Hide scrollbars for clean finance UI */
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
+/* High-fidelity scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+
+::-webkit-scrollbar-track {
+  background: transparent;
 }
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-medium);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+

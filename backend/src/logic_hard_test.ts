@@ -35,6 +35,12 @@ class MockDB {
       if (where.tenantId !== undefined && inv.tenantId !== where.tenantId) matches = false;
       if (where.fileHash !== undefined && inv.fileHash !== where.fileHash) matches = false;
       if (where.status !== undefined && inv.status !== where.status) matches = false;
+      if (where.OR !== undefined) {
+        const orMatches = where.OR.some((cond: any) => {
+          return Object.entries(cond).every(([k, v]) => (inv as any)[k] === v);
+        });
+        if (!orMatches) matches = false;
+      }
       if (where.id !== undefined) {
         if (where.id.not !== undefined && inv.id === where.id.not) matches = false;
       }
@@ -119,7 +125,10 @@ async function processInvoiceWorker(workerId: string, invoiceId: string, db: Moc
     where: {
        tenantId: invoice.tenantId,
        fileHash: invoice.fileHash,
-       status: "PENDING"
+       OR: [
+         { status: "PENDING" },
+         { status: "PROCESSING", processingOwner: null }
+       ]
     },
     data: {
       status: "PROCESSING",

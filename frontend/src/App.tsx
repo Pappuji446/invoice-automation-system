@@ -1,9 +1,10 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { LoginPage } from './pages/LoginPage';
 import Dashboard from './Dashboard';
+import { OperationalDashboard } from './pages/OperationalDashboard';
 import { setupInterceptors } from './api';
 import './index.css';
 
@@ -11,15 +12,9 @@ const AppContent = () => {
   const { accessToken, refresh, logout } = useAuth();
 
   useEffect(() => {
-    // Theme initialization (avoid flash)
-    const saved = localStorage.getItem("theme");
-    const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    if (saved === "dark" || (!saved && systemDark)) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-
+    // Theme initialization is handled by themeManager singleton
+    // but we can ensure it's applied correctly on mount if needed.
+    
     // Connect Axios to the React Auth State
     const cleanup = setupInterceptors(accessToken, refresh, logout);
     return cleanup;
@@ -33,6 +28,14 @@ const AppContent = () => {
         element={
           <ProtectedRoute>
             <Dashboard />
+          </ProtectedRoute>
+        } 
+      />
+      <Route 
+        path="/ops" 
+        element={
+          <ProtectedRoute>
+            <OperationalDashboard />
           </ProtectedRoute>
         } 
       />
