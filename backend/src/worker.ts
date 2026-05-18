@@ -18,6 +18,18 @@ import { DecisionResult, decide } from "./utils/validation";
 
 // Shared connection imported above
 
+interface PrismaInvoice {
+  id: string;
+  tenantId: string;
+  fileHash: string | null;
+  fileUrl: string;
+  status: string;
+  reason: string | null;
+  decisionReason: string | null;
+  needsReview: boolean | null;
+  processedAt: Date | null;
+}
+
 interface InvoiceJobData {
   invoiceId: string;
   tenantId: string;
@@ -36,9 +48,9 @@ const worker = new Worker(
       logger.info({ cid, stage: "job_handler_invoked", invoiceId, jobId: job.id }, "Worker picked up job");
 
       // 1. Fetch initial invoice info
-      const invoice = await withRetry(() => prisma.invoice.findUnique({
+      const invoice = (await withRetry(() => prisma.invoice.findUnique({
         where: { id: invoiceId },
-      }), 3, 1000, "Job Lookup");
+      }), 3, 1000, "Job Lookup")) as PrismaInvoice | null;
 
       if (!invoice) {
         logger.error({ cid, stage: "error", message: "Invoice not found", invoiceId, jobId: job.id }, "Invoice lookup failed");
@@ -82,14 +94,14 @@ const worker = new Worker(
       }
 
       // 3.1 Safe Primary Selection
-      const primary = await prisma.invoice.findFirst({
+      const primary = (await prisma.invoice.findFirst({
         where: {
           tenantId: invoice.tenantId,
           fileHash: invoice.fileHash,
           processingOwner: workerId,
           status: "PROCESSING"
         }
-      });
+      })) as PrismaInvoice | null;
 
       if (!primary) {
         logger.warn({ cid, stage: "job_aborted", message: "Lost ownership or primary not found after claim" }, "Ownership lost");
