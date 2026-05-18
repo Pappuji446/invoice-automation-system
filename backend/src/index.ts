@@ -51,8 +51,11 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-// Test endpoint for pipeline verification
+// Test endpoint for pipeline verification (Disabled in production)
 app.post("/test-invoice", async (req, res) => {
+  if (process.env.NODE_ENV === "production") {
+    return res.status(403).json({ error: "FORBIDDEN", message: "Development endpoint disabled in production." });
+  }
   const { invoiceId, tenantId, objectName } = req.body;
   const { invoiceQueue } = require("./queue");
   const job = await invoiceQueue.add("process-invoice", {

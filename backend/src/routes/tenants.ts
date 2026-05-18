@@ -5,6 +5,9 @@ import { prisma } from "../prisma";
 const router = Router();
 
 router.post("/ensure", async (req: any, res) => {
+  if (process.env.NODE_ENV === "production") {
+    return res.status(403).json({ error: "FORBIDDEN", message: "Development endpoint disabled in production." });
+  }
   const { tenantId, name } = req.body;
 
   try {

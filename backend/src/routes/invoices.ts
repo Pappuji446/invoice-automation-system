@@ -296,8 +296,11 @@ router.post("/upload", authMiddleware, upload.single("file"), async (req: any, r
   }
 });
 
-// QA bypass upload (Non-blocking)
+// QA bypass upload (Non-blocking - Disabled in production)
 router.post("/qa_upload_bypass", upload.single("file"), async (req: any, res) => {
+  if (process.env.NODE_ENV === "production") {
+    return res.status(403).json({ error: "FORBIDDEN", message: "Development endpoint disabled in production." });
+  }
   const tenantHeader = req.headers["x-api-key"] || req.headers["x-tenant"];
   if (!tenantHeader || typeof tenantHeader !== 'string') {
     return res.status(400).json({ error: "Missing x-api-key header for tenant id" });
@@ -963,8 +966,11 @@ router.post("/load-demo", authMiddleware, async (req: any, res) => {
   }
 });
 
-// Test route to manually push a job into the queue
+// Test route to manually push a job into the queue (Disabled in production)
 router.get("/test-queue", async (req, res) => {
+  if (process.env.NODE_ENV === "production") {
+    return res.status(403).json({ error: "FORBIDDEN", message: "Development endpoint disabled in production." });
+  }
   try {
     const invoiceId = (req.query.invoiceId as string) || "test-id-123";
     const { invoiceQueue } = require("../queue");
