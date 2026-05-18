@@ -1,4 +1,4 @@
-import { Worker } from "bullmq";
+import { Worker, Job } from "bullmq";
 import connection from "./redis";
 import { prisma } from "./prisma";
 import { getObjectBuffer } from "./services/storage";
@@ -8,6 +8,8 @@ import crypto from "crypto";
 import "dotenv/config";
 import { logger } from "./utils/logger";
 import { withRetry } from "./utils/retry";
+import { extractWithGemini } from "./utils/geminiExtraction";
+import { buildConsensus } from "./utils/consensusEngine";
 
 const pdfParse = require("pdf-parse");
 const workerId = `worker-${process.env.HOSTNAME || crypto.randomUUID().slice(0, 8)}`;
@@ -16,11 +18,19 @@ import { DecisionResult, decide } from "./utils/validation";
 
 // Shared connection imported above
 
+interface InvoiceJobData {
+  invoiceId: string;
+  tenantId: string;
+  objectName: string;
+  cid?: string;
+}
+
 const worker = new Worker(
   "invoice-queue",
-  async (job) => {
+  async (job: Job) => {
     try {
-      const { invoiceId, cid: jobCid } = (job.data as any);
+      const data = job.data as InvoiceJobData;
+      const { invoiceId, cid: jobCid } = data;
       const cid = jobCid || crypto.randomUUID();
       console.log("WORKER PICKED JOB:", job.id);
       logger.info({ cid, stage: "job_handler_invoked", invoiceId, jobId: job.id }, "Worker picked up job");
@@ -207,12 +217,9 @@ const worker = new Worker(
       }
 
       // 5. HYBRID EXTRACTION PIPELINE (Regex + Gemini in parallel)
-      const { extractWithGemini } = require("./utils/geminiExtraction");
-      const { buildConsensus } = require("./utils/consensusEngine");
-
       // Run both extraction engines in parallel (GEMINI DISABLED FOR DEBUGGING)
       const [regexResult, geminiResult] = await Promise.all([
-        performExtraction(initialText, buffer, primary.fileUrl, cid).catch(err => {
+        performExtraction(initialText, buffer, primary.fileUrl, cid).catch((err: any) => {
           console.warn("REGEX EXTRACTION FAILED:", err.message);
           return { 
             data: { invoiceNumber: null, amount: null, vendor: null, poNumber: null, invoiceDate: null, extractionScore: 0.1, debugTrace: [{ stage: "crash", error: err.message }] } as any, 
@@ -370,8 +377,10 @@ const worker = new Worker(
       console.error("WORKER FAILURE:", JSON.stringify(e, Object.getOwnPropertyNames(e), 2));
 
       try {
+        const jobData = job.data as InvoiceJobData;
+        const targetInvoiceId = jobData?.invoiceId || "unknown";
         await prisma.invoice.update({
-          where: { id: job.data.invoiceId },
+          where: { id: targetInvoiceId },
           data: {
             status: "REVIEW",
             needsReview: true,
@@ -395,8 +404,8 @@ const worker = new Worker(
   }
 );
 
-worker.on("failed", (job, err) => {
-  logger.error({ stage: "job_failed", jobId: job?.id, error: err.message }, "Job failed");
+worker.on("failed", (job: Job | undefined, err: any) => {
+  logger.error({ stage: "job_failed", jobId: job?.id, error: err?.message || String(err) }, "Job failed");
 });
 
 logger.info({ workerId, concurrency: 15 }, "Worker initialized");
@@ -420,8 +429,14 @@ async function globalStaleRescue() {
     // Guard: Ensure Prisma is connected and schema is likely ready
     await withRetry(() => prisma.$connect(), 2, 500, "Rescue Connection Check");
     
+    interface StaleInvoice {
+      id: string;
+      tenantId: string;
+      fileUrl: string | null;
+    }
+
     // 1. Find stale jobs
-    const staleJobs = await withRetry(() => prisma.invoice.findMany({
+    const staleJobs = (await withRetry(() => prisma.invoice.findMany({
       where: {
         status: "PROCESSING",
         processingStartedAt: {
@@ -429,7 +444,7 @@ async function globalStaleRescue() {
         }
       },
       select: { id: true, tenantId: true, fileUrl: true }
-    }), 2, 500, "Find Stale Jobs");
+    }), 2, 500, "Find Stale Jobs")) as StaleInvoice[];
 
     if (staleJobs.length === 0) return;
 
@@ -450,7 +465,7 @@ async function globalStaleRescue() {
       await invoiceQueue.add("process-invoice", {
         invoiceId: job.id,
         tenantId: job.tenantId,
-        objectName: job.fileUrl,
+        objectName: job.fileUrl || "",
         cid: `RESCUE-${crypto.randomUUID().slice(0,8)}`
       });
     }
