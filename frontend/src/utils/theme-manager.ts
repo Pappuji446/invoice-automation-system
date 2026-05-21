@@ -1,4 +1,4 @@
-﻿/* ðŸ“ ArchitectUX Theme Manager - Valeron */
+/* ðŸ“ ArchitectUX Theme Manager - Valeron */
 
 export type Theme = 'light' | 'dark' | 'system';
 

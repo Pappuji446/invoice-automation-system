@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Save, Loader2, Download, FileText, ExternalLink, Copy, Check, Cpu, Activity, RotateCw } from 'lucide-react';
 import { Badge } from './Badge';
 import { getInvoiceDetail, deletePurchaseOrder } from '../api';
@@ -21,6 +21,11 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
   });
   const [previewMode, setPreviewMode] = useState<'invoice' | 'po'>('invoice');
   const [renderKey, setRenderKey] = useState(0);
+  const [iframeLoading, setIframeLoading] = useState(true);
+
+  useEffect(() => {
+    setIframeLoading(true);
+  }, [previewMode, invoice.id, renderKey]);
 
   const retryPreview = () => setRenderKey(prev => prev + 1);
 
@@ -143,7 +148,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
       <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-bg/30">
         <div className="flex items-center gap-4">
           <div className="flex flex-col">
-            <span className="text-label">Audit Terminal</span>
+            <span className="text-label">Invoice Review</span>
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-medium text-text-primary uppercase tracking-tight">Invoice Verification</h2>
               <div className="px-1.5 py-0.5 bg-bg border border-border rounded text-[9px] font-mono text-text-muted flex items-center gap-1.5">
@@ -162,7 +167,11 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
                  const url = detailedInvoice.previewUrl;
                  if (url.startsWith('/api/')) {
                    const separator = url.includes('?') ? '&' : '?';
-                    return `${url}${separator}token=${encodeURIComponent(safeToken)}`;
+                   const baseUrl = import.meta.env.VITE_API_URL || 
+                     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
+                       ? 'http://localhost:3001' 
+                       : '');
+                    return `${baseUrl}${url}${separator}token=${encodeURIComponent(safeToken)}`;
                  }
                  return url;
                })()}
@@ -190,7 +199,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
               <div className="px-4 py-3 border-b border-border bg-bg-secondary flex justify-between items-center">
                 <span className="text-label flex items-center gap-2">
                    <Activity size={12} />
-                   Comparison Registry
+                   Invoice vs PO Comparison
                 </span>
                 <Badge type="status" value={detailedInvoice?.status || invoice.status} />
               </div>
@@ -198,16 +207,16 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
               <div className="p-4 space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                    <div className="space-y-4">
-                      <span className="text-[10px] font-medium text-text-muted uppercase tracking-tighter">Extracted Data</span>
+                      <span className="text-xs text-text-muted">Invoice Data</span>
                       {[
-                        { label: 'Entity', value: detailedInvoice?.vendor, color: getHighlightColor(detailedInvoice?.vendor, detailedInvoice?.matchedPO?.vendor) },
-                        { label: 'Registry Ref', value: detailedInvoice?.poNumber, color: getHighlightColor(detailedInvoice?.poNumber, detailedInvoice?.matchedPO?.poNumber) },
-                        { label: 'Gross Value', value: detailedInvoice?.amount ? `$${parseFloat(String(detailedInvoice.amount)).toFixed(2)}` : '---', color: getHighlightColor(detailedInvoice?.amount, detailedInvoice?.matchedPO?.amount, 'amount') },
+                        { label: 'Vendor', value: detailedInvoice?.vendor, color: getHighlightColor(detailedInvoice?.vendor, detailedInvoice?.matchedPO?.vendor) },
+                        { label: 'PO Number', value: detailedInvoice?.poNumber, color: getHighlightColor(detailedInvoice?.poNumber, detailedInvoice?.matchedPO?.poNumber) },
+                        { label: 'Amount', value: detailedInvoice?.amount ? `$${parseFloat(String(detailedInvoice.amount)).toFixed(2)}` : '---', color: getHighlightColor(detailedInvoice?.amount, detailedInvoice?.matchedPO?.amount, 'amount') },
                         { label: 'Issue Date', value: detailedInvoice?.invoiceDate }
                       ].map((item, idx) => (
                         <div key={idx}>
-                          <p className="text-[8px] font-bold text-text-muted uppercase mb-0.5">{item.label}</p>
-                          <p className={`text-[12px] font-bold truncate ${item.color || 'text-text-primary'}`}>
+                          <p className="text-xs text-text-muted mb-0.5">{item.label}</p>
+                          <p className={`text-sm font-medium truncate ${item.color || 'text-text-primary'}`}>
                             {item.value || '---'}
                           </p>
                         </div>
@@ -215,16 +224,16 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
                    </div>
 
                    <div className="border-l border-border pl-4 space-y-4">
-                      <span className="text-[10px] font-medium text-text-muted uppercase tracking-tighter">System Reference</span>
+                      <span className="text-xs text-text-muted">Purchase Order</span>
                       {[
-                        { label: 'PO Entity', value: detailedInvoice?.matchedPO?.vendor },
-                        { label: 'PO Registry', value: detailedInvoice?.matchedPO?.poNumber },
-                        { label: 'PO Value', value: detailedInvoice?.matchedPO?.amount ? `$${parseFloat(String(detailedInvoice.matchedPO.amount)).toFixed(2)}` : '---' },
+                        { label: 'PO Vendor', value: detailedInvoice?.matchedPO?.vendor },
+                        { label: 'PO Number', value: detailedInvoice?.matchedPO?.poNumber },
+                        { label: 'PO Amount', value: detailedInvoice?.matchedPO?.amount ? `$${parseFloat(String(detailedInvoice.matchedPO.amount)).toFixed(2)}` : '---' },
                         { label: 'PO Date', value: detailedInvoice?.matchedPO?.date ? new Date(detailedInvoice.matchedPO.date).toISOString().split('T')[0] : '---' }
                       ].map((item, idx) => (
                         <div key={idx}>
-                          <p className="text-[8px] font-bold text-text-muted uppercase mb-0.5">{item.label}</p>
-                          <p className="text-[12px] font-bold text-text-secondary truncate">
+                          <p className="text-xs text-text-muted mb-0.5">{item.label}</p>
+                          <p className="text-sm font-medium text-text-secondary truncate">
                             {item.value || '---'}
                           </p>
                         </div>
@@ -234,9 +243,9 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
 
                 <div className="pt-3 border-t border-border">
                   <div className="flex flex-col gap-1">
-                    <span className="text-[9px] font-medium text-text-muted uppercase tracking-tighter">Decision Reasoning</span>
-                    <p className={`text-[11px] font-bold leading-relaxed ${(detailedInvoice?.status || invoice.status) === 'VALID' ? 'text-green' : 'text-yellow'}`}>
-                      {detailedInvoice?.decisionReason || invoice.decisionReason || 'System awaiting final consensus verification.'}
+                    <span className="text-xs text-text-muted">Validation Result</span>
+                    <p className={`text-sm font-medium leading-relaxed ${(detailedInvoice?.status || invoice.status) === 'VALID' ? 'text-green' : 'text-yellow'}`}>
+                      {detailedInvoice?.decisionReason || invoice.decisionReason || 'Awaiting review.'}
                     </p>
                   </div>
                 </div>
@@ -245,27 +254,27 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
 
             {/* TRUST LAYER: CONSENSUS TRACE */}
             {detailedInvoice?.debugTrace && Array.isArray(detailedInvoice.debugTrace) && (
-              <div className="infra-card p-4 space-y-4 bg-bg/30 border-dashed border-purple/30">
+              <div className="infra-card p-4 space-y-4 bg-bg/30 border-border">
                 <div className="flex items-center justify-between">
                    <h3 className="text-label flex items-center gap-2">
                      <Cpu size={12} className="text-purple" />
-                     Pipeline Audit Trace
+                     Processing Steps
                    </h3>
-                   <span className="px-1.5 py-0.5 bg-purple/10 border border-purple/20 rounded text-[8px] font-mono text-purple tracking-widest">
-                     DEBUG_v3
+                   <span className="px-2 py-0.5 bg-surface-secondary border border-border rounded text-xs font-mono text-text-muted">
+                     TRACE
                    </span>
                 </div>
                 <div className="space-y-3">
                   {detailedInvoice.debugTrace.map((entry: any, i: number) => (
-                    <div key={i} className="flex flex-col gap-1 border-l-2 border-purple/20 pl-3 py-1">
+                    <div key={i} className="flex flex-col gap-1 border-l-2 border-border-medium pl-3 py-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-medium text-purple uppercase tracking-tight">{entry.stage || 'STAGE'}</span>
-                        {entry.latencyMs && <span className="text-[8px] font-mono text-text-muted">{entry.latencyMs}ms</span>}
+                        <span className="text-xs font-medium text-purple">{entry.stage || 'STAGE'}</span>
+                        {entry.latencyMs && <span className="text-xs font-mono text-text-muted">{entry.latencyMs}ms</span>}
                       </div>
-                      <p className="text-[10px] text-text-primary font-bold leading-tight">
+                      <p className="text-sm text-text-primary leading-snug">
                         {entry.explanation || entry.reason || entry.error || 'Stage executed successfully'}
                       </p>
-                      {entry.source && <span className="text-[8px] text-text-muted uppercase tracking-widest">Source: {entry.source}</span>}
+                      {entry.source && <span className="text-xs text-text-muted">Source: {entry.source}</span>}
                     </div>
                   ))}
                 </div>
@@ -274,7 +283,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
 
             {/* VALIDATION TRACE */}
             {detailedInvoice?.confidenceScores && (
-              <div className="infra-card p-4 space-y-4 bg-bg/30 border-dashed">
+              <div className="infra-card p-4 space-y-4 bg-bg/30 ">
                 {(() => {
                   const safeConf = (v: any) => { const n = typeof v === 'number' && Number.isFinite(v) ? v : 0; return Math.max(0, Math.min(1, n)); };
                   const scores = detailedInvoice.confidenceScores as any;
@@ -304,7 +313,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
                             const isDegraded = state !== 'VALID';
                             return (
                               <div key={field} className="space-y-1">
-                                <div className="flex justify-between items-center text-[9px] font-bold uppercase">
+                                <div className="flex justify-between items-center text-xs font-medium">
                                   <span className="text-text-muted">{field.replace(/([A-Z])/g, ' $1')}</span>
                                   <span className={isDegraded ? 'text-yellow' : (score >= 0.85 ? 'text-green' : score >= 0.7 ? 'text-yellow' : 'text-red')}>
                                     {isDegraded ? state : `${(score * 100).toFixed(0)}%`}
@@ -328,11 +337,11 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
 
             {/* MANUAL ADJUSTMENT */}
             <div className="space-y-4 pt-2">
-               <h3 className="text-[10px] font-medium uppercase text-text-muted tracking-widest">Manual Adjustment</h3>
+               <h3 className="text-xs text-text-muted">Edit Fields</h3>
                <div className="grid grid-cols-2 gap-3">
                  {['invoiceNumber', 'vendor', 'amount', 'poNumber'].map((field) => (
                    <div key={field} className="space-y-1.5">
-                     <label className="text-[9px] font-bold text-text-muted uppercase">
+                     <label className="text-xs text-text-muted">
                        {field.replace(/([A-Z])/g, ' $1').trim()}
                      </label>
                      <input 
@@ -352,23 +361,23 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
             <div className="flex gap-3">
               <button 
                 onClick={handleSave}
-                className="infra-btn-secondary flex-1 flex items-center justify-center gap-2 h-10 uppercase tracking-widest text-[10px]"
+                className="infra-btn-secondary flex-1 flex items-center justify-center gap-2 h-10 text-sm font-medium"
                 title="Save changes without final approval (Alt+S)"
               >
                 <Save size={14} />
-                Stage (Alt+S)
+                Save (Alt+S)
               </button>
               <button 
                 onClick={handleApprove}
-                className="infra-btn-primary flex-[1.5] flex items-center justify-center gap-2 h-10 uppercase tracking-widest text-[10px]"
+                className="infra-btn-primary flex-[1.5] flex items-center justify-center gap-2 h-10 text-sm font-medium"
                 title="Finalize and move to ERP (Alt+A)"
               >
                 <Check size={14} />
-                Finalize Audit (Alt+A)
+                Approve (Alt+A)
               </button>
             </div>
-            <p className="text-[8px] font-bold text-text-muted text-center uppercase tracking-tighter">
-              Press <span className="text-text-secondary">ESC</span> to cancel â€¢ <span className="text-text-secondary">ALT+A</span> to finalize
+            <p className="text-xs text-text-muted text-center">
+              Press <span className="text-text-secondary">ESC</span> to cancel • <span className="text-text-secondary">ALT+A</span> to finalize
             </p>
           </div>
         </div>
@@ -380,15 +389,15 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
             <div className="absolute top-4 left-4 z-20 flex bg-surface border border-border rounded p-0.5 shadow-sm">
               <button 
                 onClick={() => setPreviewMode('invoice')}
-                className={`px-3 py-1 text-[9px] font-medium uppercase tracking-wide rounded transition-all ${previewMode === 'invoice' ? 'bg-text-primary text-bg' : 'text-text-muted hover:text-text-primary'}`}
+                className={`px-3 py-1 text-xs font-medium rounded transition-all ${previewMode === 'invoice' ? 'bg-text-primary text-bg' : 'text-text-muted hover:text-text-primary'}`}
               >
-                Telemetry
+                Invoice
               </button>
               <button 
                 onClick={() => setPreviewMode('po')}
-                className={`px-3 py-1 text-[9px] font-medium uppercase tracking-wide rounded transition-all ${previewMode === 'po' ? 'bg-text-primary text-bg' : 'text-text-muted hover:text-text-primary'}`}
+                className={`px-3 py-1 text-xs font-medium rounded transition-all ${previewMode === 'po' ? 'bg-text-primary text-bg' : 'text-text-muted hover:text-text-primary'}`}
               >
-                Registry Ref
+                PO Number
               </button>
             </div>
           )}
@@ -396,7 +405,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
           {loading ? (
              <div className="flex-1 flex flex-col items-center justify-center gap-4 text-text-muted p-10 text-center">
                 <Loader2 className="animate-spin" size={32} />
-                <p className="text-xs font-bold uppercase tracking-widest">Stream Initializing...</p>
+                <p className="text-sm text-text-secondary">Loading document...</p>
              </div>
           ) : (previewMode === 'invoice' ? detailedInvoice?.previewUrl : detailedInvoice?.poPreviewUrl) ? (
             <div className="flex-1 flex flex-col relative h-full">
@@ -404,12 +413,12 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
                   <button 
                     onClick={retryPreview}
                     className="infra-btn-secondary !p-2"
-                    title="Retry Infrastructure Connection"
+                    title="Reload preview"
                   >
                     <RotateCw size={14} />
                   </button>
                   <a 
-                    href={`/api/invoices/${invoice.id}/download?token=${encodeURIComponent(safeToken)}`} 
+                    href={`${import.meta.env.VITE_API_URL || ''}/api/invoices/${invoice.id}/download?token=${encodeURIComponent(safeToken)}`} 
                     download 
                     className="infra-btn-secondary !p-2"
                   >
@@ -417,41 +426,54 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
                   </a>
                </div>
                {!accessToken ? (
-                 <div className="flex-1 flex items-center justify-center text-text-muted text-[10px] font-bold uppercase tracking-widest">
-                    Authenticating Stream...
+                 <div className="flex-1 flex items-center justify-center text-text-muted text-xs font-medium text-text-secondary">
+                    Authenticating...
                  </div>
                ) : (
-                 <iframe 
-                  key={`${previewMode}-${invoice.id}-${renderKey}`}
-                  src={(() => {
-                    let url = previewMode === 'invoice' 
-                      ? detailedInvoice?.previewUrl || detailedInvoice?.fileUrl 
-                      : (detailedInvoice?.poPreviewUrl || (edits.poNumber ? `/api/po/${edits.poNumber}/render` : null));
-                      
-                    if (!url) return '';
-                    if (url.startsWith('/api/')) {
-                      const separator = url.includes('?') ? '&' : '?';
-                      return `${url}${separator}token=${encodeURIComponent(safeToken)}&v=${renderKey}`;
-                    }
-                    return url;
-                  })()}
-                  className="w-full h-full border-none bg-white"
-                  width="100%"
-                  height="100%"
-                  title="Document Preview"
-                 />
+                 <div className="flex-1 w-full h-full relative bg-surface">
+                   {iframeLoading && (
+                     <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-bg gap-4 text-text-secondary">
+                       <Loader2 className="animate-spin text-text-secondary" size={32} />
+                       <p className="text-sm text-text-secondary font-medium">Rendering document...</p>
+                     </div>
+                   )}
+                   <iframe 
+                                    key={`${previewMode}-${invoice.id}-${renderKey}`}
+                                    src={(() => {
+                                      let url = previewMode === 'invoice' 
+                                        ? detailedInvoice?.previewUrl || detailedInvoice?.fileUrl 
+                                        : (detailedInvoice?.poPreviewUrl || (edits.poNumber ? `/api/po/${edits.poNumber}/render` : null));
+                                        
+                                      if (!url) return '';
+                                      if (url.startsWith('/api/')) {
+                                        const separator = url.includes('?') ? '&' : '?';
+                                        const baseUrl = import.meta.env.VITE_API_URL || 
+                                       (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
+                                         ? 'http://localhost:3001' 
+                                         : '');
+                                        return `${baseUrl}${url}${separator}token=${encodeURIComponent(safeToken)}&v=${renderKey}`;
+                                      }
+                                      return url;
+                                    })()}
+                                    onLoad={() => setIframeLoading(false)}
+                                      className="w-full h-full border-none bg-white"
+                                    width="100%"
+                                    height="100%"
+                                    title="Document Preview"
+                                   />
+                 </div>
                )}
             </div>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center gap-4 text-text-muted p-10 text-center">
               <FileText size={48} className="opacity-10" />
-              <p className="text-[10px] font-bold uppercase tracking-widest">Preview Stream Unavailable</p>
+              <p className="text-xs font-medium text-text-secondary">No preview available</p>
               <button 
                 onClick={retryPreview}
                 className="infra-btn-secondary mt-4 flex items-center gap-2 text-[10px] font-medium uppercase"
               >
                 <RotateCw size={12} />
-                <span>Retry Connection</span>
+                <span>Retry</span>
               </button>
             </div>
           )}
@@ -460,4 +482,6 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
     </div>
   );
 };
+
+
 

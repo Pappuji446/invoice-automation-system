@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { ChevronRight, AlertCircle, ShieldCheck, HelpCircle } from 'lucide-react';
 
 interface FilterBarProps {

@@ -1,4 +1,4 @@
-﻿import { memo } from 'react';
+import { memo } from 'react';
 import { Badge } from './Badge';
 import { Eye } from 'lucide-react';
 

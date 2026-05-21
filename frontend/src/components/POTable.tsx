@@ -12,11 +12,11 @@ export const POTable: React.FC<POTableProps> = ({ pos, loading }) => {
       <table className="w-full text-left border-collapse min-w-[600px]">
         <thead className="sticky top-0 z-20 bg-surface">
           <tr>
-            <th className="px-4 py-2 border-b border-border text-[10px] font-bold uppercase tracking-wider text-textSecondary">PO Number</th>
-            <th className="px-4 py-2 border-b border-border text-[10px] font-bold uppercase tracking-wider text-textSecondary">Vendor</th>
-            <th className="px-4 py-2 border-b border-border text-[10px] font-bold uppercase tracking-wider text-textSecondary text-right">Amount</th>
-            <th className="px-4 py-2 border-b border-border text-[10px] font-bold uppercase tracking-wider text-textSecondary">Date Added</th>
-            <th className="px-4 py-2 border-b border-border text-[10px] font-bold uppercase tracking-wider text-textSecondary text-right">Documents</th>
+            <th className="px-4 py-3 border-b border-border text-xs font-medium uppercase tracking-wide text-textSecondary">PO Number</th>
+            <th className="px-4 py-3 border-b border-border text-xs font-medium uppercase tracking-wide text-textSecondary">Vendor</th>
+            <th className="px-4 py-3 border-b border-border text-xs font-medium uppercase tracking-wide text-textSecondary text-right">Amount</th>
+            <th className="px-4 py-3 border-b border-border text-xs font-medium uppercase tracking-wide text-textSecondary">Date Added</th>
+            <th className="px-4 py-3 border-b border-border text-xs font-medium uppercase tracking-wide text-textSecondary text-right">Documents</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border/50">
@@ -39,10 +39,10 @@ export const POTable: React.FC<POTableProps> = ({ pos, loading }) => {
                   <div className="flex items-center justify-end gap-4">
                     {po.fileUrl && (
                       <a 
-                        href={`/api/po/${po.poNumber}/render`} 
+                        href={`${import.meta.env.VITE_API_URL || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:3001' : '')}/api/po/${po.poNumber}/render`} 
                         target="_blank" 
                         rel="noreferrer"
-                        className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-textSecondary hover:text-textPrimary transition-colors"
+                        className="flex items-center gap-1.5 text-xs font-medium text-text-secondary text-textSecondary hover:text-textPrimary transition-colors"
                       >
                         <Eye size={10} />
                         Internal
@@ -53,14 +53,14 @@ export const POTable: React.FC<POTableProps> = ({ pos, loading }) => {
                         href={po.documentUrl} 
                         target="_blank" 
                         rel="noreferrer"
-                        className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-textSecondary hover:text-textPrimary transition-colors"
+                        className="flex items-center gap-1.5 text-xs font-medium text-text-secondary text-textSecondary hover:text-textPrimary transition-colors"
                       >
                         <ExternalLink size={10} />
                         Original
                       </a>
                     )}
                     {!po.fileUrl && !po.documentUrl && (
-                      <span className="text-[9px] font-bold uppercase tracking-widest text-textSecondary/20 italic">No Doc</span>
+                      <span className="text-xs text-text-muted text-textSecondary/20 italic">No Doc</span>
                     )}
                   </div>
                 </td>
@@ -72,3 +72,4 @@ export const POTable: React.FC<POTableProps> = ({ pos, loading }) => {
     </div>
   );
 };
+

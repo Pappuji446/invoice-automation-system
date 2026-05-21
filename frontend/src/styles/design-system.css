@@ -1,4 +1,4 @@
-﻿/* Malrock Enterprise Design System */
+/* Malrock Enterprise Design System */
 
 :root {
   --space-0: 0;
@@ -47,29 +47,29 @@
   --z-modal: 10000;
 }
 
-/* Light Theme */
+/* Light Theme (Graphite) */
 :root {
-  --bg-primary: #FAFAF8;
-  --bg-secondary: #F4F4F2;
-  --bg-tertiary: #EEEEED;
+  --bg-primary: #FAFAFA;
+  --bg-secondary: #F4F4F5;
+  --bg-tertiary: #E4E4E7;
 
   --surface-primary: #FFFFFF;
-  --surface-secondary: #F4F4F2;
-  --surface-hover: #F0EFED;
+  --surface-secondary: #F4F4F5;
+  --surface-hover: #F4F4F5;
 
-  --border-light: #EEEEED;
-  --border-medium: #E4E4E7;
-  --border-strong: #C8C8CC;
+  --border-light: #E4E4E7;
+  --border-medium: #D4D4D8;
+  --border-strong: #A1A1AA;
 
-  --text-primary: #0B0B0D;
-  --text-secondary: #5E5E63;
-  --text-muted: #9CA3AF;
+  --text-primary: #18181B;
+  --text-secondary: #52525B;
+  --text-muted: #A1A1AA;
   --text-inverted: #FFFFFF;
 
-  --brand: #0B0B0D;
-  --brand-muted: #5E5E63;
-  --accent-metallic: #8B7D70;
-  --accent-hover: #9B856F;
+  --brand: #18181B;
+  --brand-muted: #52525B;
+  --accent-metallic: #18181B;
+  --accent-hover: #3F3F46;
 
   --success: #16a34a;
   --error: #dc2626;
@@ -78,31 +78,31 @@
   --purple: #7c3aed;
 }
 
-/* Dark Theme */
+/* Dark Theme (Graphite) */
 .dark {
-  --bg-primary: #0B0B0D;
-  --bg-secondary: #0F0F11;
-  --bg-tertiary: #141416;
+  --bg-primary: #0A0A0B;
+  --bg-secondary: #111214;
+  --bg-tertiary: #17181B;
 
-  --surface-primary: #141416;
-  --surface-secondary: #1A1A1C;
-  --surface-hover: #202023;
+  --surface-primary: #111214;
+  --surface-secondary: #17181B;
+  --surface-hover: #17181B;
 
-  --border-light: #1C1C1F;
-  --border-medium: #232326;
-  --border-strong: #36363A;
+  --border-light: #17181B;
+  --border-medium: #26282D;
+  --border-strong: #3F3F46;
 
-  --text-primary: #F2F0EC;
-  --text-secondary: #A7A09A;
-  --text-muted: #5A5A5F;
-  --text-inverted: #0B0B0D;
+  --text-primary: #F5F5F4;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
+  --text-inverted: #0A0A0B;
 
-  --brand: #F2F0EC;
-  --brand-muted: #A7A09A;
-  --accent-metallic: #8B7D70;
-  --accent-hover: #9B856F;
+  --brand: #F5F5F4;
+  --brand-muted: #A1A1AA;
+  --accent-metallic: #FFFFFF;
+  --accent-hover: #F5F5F4;
 
-  --success: #22c55e;
+  --success: #10b981;
   --error: #ef4444;
   --warning: #f59e0b;
   --info: #3b82f6;

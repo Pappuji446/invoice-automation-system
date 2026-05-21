@@ -21,17 +21,28 @@ export const setupInterceptors = (accessToken: string | null, refresh: () => Pro
     (response) => response,
     async (error) => {
       const originalRequest = error.config;
-      
-      // If 401, not a retry, and we have a session to refresh
-      if (error.response?.status === 401 && !originalRequest._retry) {
+
+      // Only handle genuine 401 Unauthorized responses.
+      // Network errors (no response) or 502/503/504 (backend sleeping)
+      // should NOT trigger logout � they should bubble up as-is so the
+      // UI can show a "server unreachable" message.
+      if (
+        error.response?.status === 401 &&
+        !originalRequest._retry
+      ) {
         originalRequest._retry = true;
-        
+
         const success = await refresh();
         if (success) {
           // Retry will use the NEW token injected from the AuthContext update
           return api(originalRequest);
         } else {
-          logout();
+          // Only logout if the refresh itself got a real auth rejection (401/403),
+          // not if it failed due to network issues. The refresh() function in
+          // AuthContext handles this distinction internally.
+          if (error.response) {
+            logout();
+          }
         }
       }
       return Promise.reject(error);

@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
   FileText, 
   Upload, 
@@ -234,11 +234,11 @@ export default function Dashboard() {
     <div className="layout-dashboard bg-bg text-text-primary">
       {/* CONTINUITY MODE NOTICE */}
       {isDegraded && (
-        <div className="bg-blue/5 border-b border-blue/10 px-6 py-2 flex items-center justify-between shrink-0">
+        <div className="bg-blue/5 border-b border-blue/10 px-6 py-3 flex items-center justify-between shrink-0">
            <div className="flex items-center gap-3">
              <AlertCircle size={14} className="text-blue" />
              <span className="text-label text-blue">
-               Continuity Mode Active: Workflow processing preserved via adaptive routing
+               Degraded Active: Workflow processing preserved via adaptive routing
              </span>
            </div>
            <span className="text-[9px] font-bold text-blue/60 uppercase">
@@ -257,10 +257,10 @@ export default function Dashboard() {
                alt="Malrock" 
              />
              <div className="h-4 w-[1px] bg-border-medium mx-2" />
-             <div className={`flex items-center gap-2 px-2 py-0.5 rounded border ${isDegraded ? 'bg-orange/10 border-orange/20' : 'bg-success/10 border-success/20'}`}>
+             <div className={`flex items-center gap-2 px-4 py-0.5 rounded border ${isDegraded ? 'bg-orange/10 border-orange/20' : 'bg-success/10 border-success/20'}`}>
                 <div className={`w-1.5 h-1.5 rounded animate-pulse ${isDegraded ? 'bg-orange' : 'bg-success'}`} />
                 <span className={`text-[10px] font-medium uppercase tracking-wide ${isDegraded ? 'text-orange' : 'text-success'}`}>
-                  {isDegraded ? 'Continuity Mode' : 'All Systems Operational'}
+                  {isDegraded ? 'Degraded' : 'Connected'}
                 </span>
              </div>
           </div>
@@ -268,7 +268,7 @@ export default function Dashboard() {
 
         <div className="flex items-center gap-4">
           <div className="flex flex-col items-end mr-4">
-            <span className="text-label">Global Registry</span>
+            <span className="text-label">Validation Queue</span>
             <span className="text-[11px] font-medium text-text-primary uppercase tracking-tight">v2.4</span>
           </div>
 
@@ -315,7 +315,7 @@ export default function Dashboard() {
                 title="Wipe all invoice data"
               >
                 {deleting ? <Loader2 className="animate-spin" size={14} /> : <Trash2 size={14} />}
-                <span>Purge System</span>
+                <span>Clear All</span>
               </button>
               <button 
                 onClick={handleLoadDemo} 
@@ -327,7 +327,7 @@ export default function Dashboard() {
               </button>
               <label className="infra-btn-primary flex items-center gap-2 cursor-pointer shadow-sm text-label">
                 {uploading ? <Loader2 className="animate-spin" size={14} /> : <Upload size={14} />}
-                <span>Deploy Invoice</span>
+                <span>Upload Invoice</span>
                 <input type="file" onChange={handleFileUpload} accept=".pdf,.jpeg,.png,.docx" disabled={uploading} hidden />
               </label>
             </div>
@@ -346,11 +346,11 @@ export default function Dashboard() {
         
         {/* TOP SUMMARY BAR */}
         <div className="grid-stack grid-2 lg:grid-5 mb-6">
-          <StatCard label="Total Accounted" value={stats.total} icon={<FileText size={16} className="text-text-secondary" />} />
-          <StatCard label="Valid & Ready" value={stats.valid} icon={<CheckCircle size={16} className="text-success" />} />
-          <StatCard label="Review Required" value={stats.review} icon={<AlertCircle size={16} className="text-warning" />} />
-          <StatCard label="Automation Rate" value={`${stats.automationRate}%`} icon={<Sparkles size={16} className="text-warning" />} />
-          <StatCard label="In Queue" value={stats.pending} icon={<Loader2 size={16} className={`text-text-secondary ${stats.pending > 0 ? 'animate-spin' : ''}`} />} />
+          <StatCard label="Total" value={stats.total} icon={<FileText size={16} className="text-text-secondary" />} />
+          <StatCard label="Valid" value={stats.valid} icon={<CheckCircle size={16} className="text-success" />} />
+          <StatCard label="Needs Review" value={stats.review} icon={<AlertCircle size={16} className="text-warning" />} />
+          <StatCard label="Auto Rate" value={`${stats.automationRate}%`} icon={<Sparkles size={16} className="text-warning" />} />
+          <StatCard label="Processing" value={stats.pending} icon={<Loader2 size={16} className={`text-text-secondary ${stats.pending > 0 ? 'animate-spin' : ''}`} />} />
         </div>
 
         {/* INTERACTION LAYER */}

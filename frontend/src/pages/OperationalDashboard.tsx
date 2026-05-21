@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   Activity, 
   BarChart3, 
@@ -214,7 +214,7 @@ export const OperationalDashboard = () => {
              <div className="flex items-center justify-between mb-6">
                 <h3 className="text-sm font-medium flex items-center gap-2">
                   <Zap className="text-yellow" size={20} />
-                  Queue Infrastructure
+                  Queue Status
                 </h3>
                 <div className={`px-3 py-1 rounded-full text-[10px] font-medium uppercase tracking-wide ${system.queueMode === 'production' ? 'bg-green/10 text-green border border-green/20' : 'bg-blue/10 text-blue border border-blue/20'}`}>
                    {system.queueMode === 'mock' ? 'Continuity Mode' : 'Production'}
@@ -225,7 +225,7 @@ export const OperationalDashboard = () => {
                 {system.queues.map((q: any) => (
                   <div key={q.name} className="bg-bg-secondary rounded-md p-5 border border-border">
                     <div className="flex items-center justify-between mb-4">
-                      <span className="text-xs font-bold text-text-primary uppercase tracking-tighter">{q.name}</span>
+                      <span className="text-sm font-medium text-text-primary">{q.name}</span>
                       <span className="text-[10px] font-mono text-text-secondary">{system.queueMode === 'mock' ? 'In-Memory' : 'BullMQ'}</span>
                     </div>
                     <div className="grid grid-cols-3 gap-2">
@@ -252,7 +252,7 @@ export const OperationalDashboard = () => {
              <div className="flex items-center justify-between mb-6">
                 <h3 className="text-sm font-medium flex items-center gap-2">
                   <Monitor className="text-blue" size={20} />
-                  Render Infrastructure
+                  Document Rendering
                 </h3>
                 <div className={`px-3 py-1 rounded-full text-[10px] font-medium uppercase tracking-wide bg-blue/10 text-blue border border-blue/20`}>
                    SLA: {metrics.renderSla?.successRate * 100}%
@@ -261,23 +261,23 @@ export const OperationalDashboard = () => {
 
              <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                 <div className="bg-bg-secondary rounded-md p-5 border border-border flex flex-col items-center justify-center text-center">
-                   <p className="text-[10px] text-text-secondary uppercase mb-1">Global Hit Rate</p>
-                   <p className="text-2xl font-black text-blue">{(metrics.renderSla?.cacheHitRate * 100).toFixed(0)}%</p>
-                   <p className="text-[9px] text-text-secondary mt-1 uppercase tracking-tighter">Total Cache Efficiency</p>
+                   <p className="text-[10px] text-text-secondary uppercase mb-1">Cache Hit Rate</p>
+                   <p className="text-2xl font-semibold text-blue">{(metrics.renderSla?.cacheHitRate * 100).toFixed(0)}%</p>
+                   <p className="text-[9px] text-text-secondary mt-1 uppercase tracking-tighter">Overall</p>
                 </div>
                 <div className="bg-bg-secondary rounded-md p-5 border border-border flex flex-col items-center justify-center text-center">
                    <p className="text-[10px] text-text-secondary uppercase mb-1">L1 (Memory)</p>
-                   <p className="text-2xl font-black text-purple">{(metrics.renderSla?.l1HitRate * 100).toFixed(0)}%</p>
-                   <p className="text-[9px] text-text-secondary mt-1 uppercase tracking-tighter">Instant Edge Response</p>
+                   <p className="text-2xl font-semibold text-purple">{(metrics.renderSla?.l1HitRate * 100).toFixed(0)}%</p>
+                   <p className="text-[9px] text-text-secondary mt-1 uppercase tracking-tighter">Memory cache</p>
                 </div>
                 <div className="bg-bg-secondary rounded-md p-5 border border-border flex flex-col items-center justify-center text-center">
                    <p className="text-[10px] text-text-secondary uppercase mb-1">L2 (Disk)</p>
-                   <p className="text-2xl font-black text-orange">{(metrics.renderSla?.l2HitRate * 100).toFixed(0)}%</p>
-                   <p className="text-[9px] text-text-secondary mt-1 uppercase tracking-tighter">Durable Local Cache</p>
+                   <p className="text-2xl font-semibold text-orange">{(metrics.renderSla?.l2HitRate * 100).toFixed(0)}%</p>
+                   <p className="text-[9px] text-text-secondary mt-1 uppercase tracking-tighter">Disk cache</p>
                 </div>
                 <div className="bg-bg-secondary rounded-md p-5 border border-border flex flex-col items-center justify-center text-center">
                    <p className="text-[10px] text-text-secondary uppercase mb-1">Avg Latency</p>
-                   <p className="text-2xl font-black text-green">{metrics.renderSla?.avgLatencyMs}ms</p>
+                   <p className="text-2xl font-semibold text-green">{metrics.renderSla?.avgLatencyMs}ms</p>
                    <p className="text-[9px] text-text-secondary mt-1 uppercase tracking-tighter">Target: &lt; 200ms</p>
                 </div>
              </div>
@@ -288,7 +288,7 @@ export const OperationalDashboard = () => {
         <div className="infra-card p-8 space-y-6">
           <h2 className="text-base font-medium flex items-center gap-3">
             <Cpu className="text-orange" />
-            System Runtime
+            System Info
           </h2>
           
           <div className="space-y-4">
@@ -308,7 +308,7 @@ export const OperationalDashboard = () => {
               </div>
               <div>
                 <p className="text-xs text-text-secondary uppercase tracking-wider">Storage Engine</p>
-                <p className="text-text-primary">Enterprise Local-S3</p>
+                <p className="text-text-primary">Local Storage</p>
               </div>
             </div>
 
@@ -317,9 +317,9 @@ export const OperationalDashboard = () => {
                 <Activity size={16} />
               </div>
               <div>
-                <p className="text-xs text-text-secondary uppercase tracking-wider">Redis Connectivity</p>
+                <p className="text-xs text-text-secondary uppercase tracking-wider">Redis Status</p>
                 <p className={`text-sm font-bold ${system.isRedisAvailable ? 'text-green' : 'text-yellow'}`}>
-                   {system.isRedisAvailable ? 'CONNECTED' : 'IN-MEMORY ROUTING'}
+                   {system.isRedisAvailable ? 'CONNECTED' : 'FALLBACK'}
                 </p>
               </div>
             </div>
@@ -328,12 +328,12 @@ export const OperationalDashboard = () => {
               <AlertTriangle className={system.queueMode === 'mock' ? 'text-blue mt-1' : 'text-green mt-1'} size={20} />
               <div>
                 <p className={`font-bold text-sm ${system.queueMode === 'mock' ? 'text-blue' : 'text-green'}`}>
-                  {system.queueMode === 'mock' ? 'Continuity Mode: Adaptive Queue Routing' : 'Queue Health Nominal'}
+                  {system.queueMode === 'mock' ? 'In-Memory Queue Active' : 'Queue Connected'}
                 </p>
                 <p className={`text-xs mt-1 leading-relaxed ${system.queueMode === 'mock' ? 'text-blue/80' : 'text-green/80'}`}>
                   {system.queueMode === 'mock'
                     ? 'In-memory queue routing is active. All invoice workflows are processing normally. Jobs are persisted to the database on completion.'
-                    : 'All infrastructure components are operating at enterprise performance standards.'}
+                    : 'All services running normally.'}
                 </p>
               </div>
             </div>
