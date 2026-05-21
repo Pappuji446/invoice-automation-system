@@ -7,6 +7,7 @@ import Dashboard from './Dashboard';
 import { OperationalDashboard } from './pages/OperationalDashboard';
 import { setupInterceptors } from './api';
 import './index.css';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 const AppContent = () => {
   const { accessToken, refresh, logout } = useAuth();
@@ -48,12 +49,16 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <div className="min-h-screen bg-bg text-textPrimary selection:bg-green/30">
-          <AppContent />
-        </div>
+        <ErrorBoundary>
+          <div className="min-h-screen bg-bg text-textPrimary selection:bg-green/30">
+            <AppContent />
+          </div>
+        </ErrorBoundary>
       </AuthProvider>
     </BrowserRouter>
   );
 }
 
 export default App;
+
+
