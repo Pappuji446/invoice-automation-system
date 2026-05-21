@@ -42,7 +42,7 @@ export const LoginPage = () => {
       <div className="w-full max-w-[420px] infra-card p-8 bg-surface shadow-md">
         <div className="flex flex-col items-center text-center mb-8">
           <div className="mb-6">
-             <img src={isDark ? "/malrock_logo_dark.png" : "/malrock_logo_light.png"} className="h-8" alt="Malrock" />
+             <img src={isDark ? "/malrock_logo_dark.png" : "/malrock_logo_light.png"} className="h-16" alt="Malrock" />
           </div>
           <div className="space-y-1">
             <h1 className="text-base font-semibold text-text-primary uppercase tracking-tight">

@@ -253,7 +253,7 @@ export default function Dashboard() {
           <div className="flex items-center gap-3">
              <img 
                src={isDark ? "/malrock_logo_dark.png" : "/malrock_logo_light.png"} 
-               className="h-6" 
+               className="h-10" 
                alt="Malrock" 
              />
              <div className="h-4 w-[1px] bg-border-medium mx-2" />
