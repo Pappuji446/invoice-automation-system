@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+﻿import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
   FileText, 
   Upload, 
@@ -242,7 +242,7 @@ export default function Dashboard() {
              </span>
            </div>
            <span className="text-[9px] font-bold text-blue/60 uppercase">
-             In-Memory Queue Active · All Workflows Operational
+             In-Memory Queue Active Â· All Workflows Operational
            </span>
         </div>
       )}
@@ -252,14 +252,14 @@ export default function Dashboard() {
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-3">
              <img 
-               src={isDark ? "/valeron_logo_dark.png" : "/valeron_logo_light.png"} 
+               src={isDark ? "/malrock_logo_dark.png" : "/malrock_logo_light.png"} 
                className="h-6" 
-               alt="Valeron Logo" 
+               alt="Malrock" 
              />
              <div className="h-4 w-[1px] bg-border-medium mx-2" />
-             <div className={`flex items-center gap-2 px-2 py-0.5 rounded-full border ${isDegraded ? 'bg-orange/10 border-orange/20' : 'bg-success/10 border-success/20'}`}>
-                <div className={`w-1.5 h-1.5 rounded-full animate-pulse ${isDegraded ? 'bg-orange' : 'bg-success'}`} />
-                <span className={`text-[10px] font-black uppercase tracking-tighter ${isDegraded ? 'text-orange' : 'text-success'}`}>
+             <div className={`flex items-center gap-2 px-2 py-0.5 rounded border ${isDegraded ? 'bg-orange/10 border-orange/20' : 'bg-success/10 border-success/20'}`}>
+                <div className={`w-1.5 h-1.5 rounded animate-pulse ${isDegraded ? 'bg-orange' : 'bg-success'}`} />
+                <span className={`text-[10px] font-medium uppercase tracking-wide ${isDegraded ? 'text-orange' : 'text-success'}`}>
                   {isDegraded ? 'Continuity Mode' : 'All Systems Operational'}
                 </span>
              </div>
@@ -269,7 +269,7 @@ export default function Dashboard() {
         <div className="flex items-center gap-4">
           <div className="flex flex-col items-end mr-4">
             <span className="text-label">Global Registry</span>
-            <span className="text-[11px] font-black text-text-primary uppercase tracking-tight">Standard Instance v2.4</span>
+            <span className="text-[11px] font-medium text-text-primary uppercase tracking-tight">v2.4</span>
           </div>
 
           <div className="h-8 w-[1px] bg-border-medium mx-2" />
@@ -371,9 +371,9 @@ export default function Dashboard() {
           {/* MAIN GRID + PERSISTENT PANEL */}
           <div className="flex flex-1 overflow-hidden relative">
             {activeView === 'invoices' && selectedIds.length > 0 && (
-              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-4 px-6 py-3 bg-surface border border-border-strong shadow-xl rounded-full animate-in fade-in slide-in-from-bottom-4 duration-300">
+              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-4 px-6 py-3 bg-surface border border-border-strong shadow-xl rounded animate-in fade-in duration-200">
                  <div className="flex items-center gap-2 pr-4 border-r border-border">
-                    <div className="w-5 h-5 bg-text-primary text-bg rounded-full flex items-center justify-center text-[10px] font-bold">
+                    <div className="w-5 h-5 bg-text-primary text-bg rounded flex items-center justify-center text-[10px] font-bold">
                       {selectedIds.length}
                     </div>
                     <span className="text-xs font-bold text-text-primary">Invoices Selected</span>
@@ -428,3 +428,4 @@ export default function Dashboard() {
     </div>
   );
 }
+

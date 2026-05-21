@@ -1,39 +1,31 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
 
-    <!-- Primary favicon (SVG with built-in prefers-color-scheme) -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" id="favicon-main" />
-    <!-- Fallback PNG favicons for browsers that don't support SVG -->
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" id="favicon-32" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" id="favicon-16" />
-
-    <!-- Apple touch icon for iOS homescreen -->
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
-    <!-- Browser/tab theme color (dynamically updated by ThemeManager) -->
-    <meta name="theme-color" content="#000000" id="meta-theme-color" />
-
+    <meta name="theme-color" content="#0B0B0D" id="meta-theme-color" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Valeron — Enterprise-grade invoice automation and audit infrastructure for high-velocity AP workflows." />
-    <meta name="application-name" content="Valeron" />
+    <meta name="description" content="Malrock — Enterprise invoice automation and audit platform for high-velocity AP workflows." />
+    <meta name="application-name" content="Malrock" />
 
-    <!-- Open Graph -->
-    <meta property="og:title" content="Valeron | Enterprise Invoice Infrastructure" />
+    <meta property="og:title" content="Malrock | Enterprise Invoice Automation" />
     <meta property="og:description" content="Enterprise-grade invoice automation and audit infrastructure." />
     <meta property="og:type" content="website" />
 
-    <title>Valeron | Enterprise Invoice Infrastructure</title>
+    <title>Malrock | Invoice Automation Platform</title>
 
-    <!-- Inline script: apply theme before React renders to prevent FOUC -->
     <script>
       (function() {
         var theme = localStorage.getItem('theme');
         var isDark = theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (isDark) document.documentElement.classList.add('dark');
         var meta = document.getElementById('meta-theme-color');
-        if (meta) meta.setAttribute('content', isDark ? '#000000' : '#ffffff');
+        if (meta) meta.setAttribute('content', isDark ? '#0B0B0D' : '#FAFAF8');
       })();
     </script>
   </head>

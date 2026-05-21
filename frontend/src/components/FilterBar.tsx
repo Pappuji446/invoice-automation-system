@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { ChevronRight, AlertCircle, ShieldCheck, HelpCircle } from 'lucide-react';
 
 interface FilterBarProps {
@@ -31,7 +31,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ activeFilter, onFilterChan
           <button
             key={f.id}
             onClick={() => onFilterChange(f.id)}
-            className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap flex items-center gap-2 ${
+            className={`px-4 py-1.5 rounded-full text-[10px] font-medium uppercase tracking-wide transition-all whitespace-nowrap flex items-center gap-2 ${
               activeFilter === f.id || (f.id === 'review' && isReviewActive)
                 ? "bg-text-primary text-bg shadow-sm"
                 : "text-text-secondary hover:text-text-primary hover:bg-bg/50"
@@ -50,7 +50,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ activeFilter, onFilterChan
       {/* Contextual Sub-Triage Row */}
       {isReviewActive && (
         <div className="flex items-center gap-4 px-6 py-2 bg-bg/30 border-t border-border/50 animate-in slide-in-from-top-1 duration-200">
-          <div className="flex items-center gap-2 text-[9px] font-black text-text-muted uppercase tracking-widest">
+          <div className="flex items-center gap-2 text-[10px] font-medium text-text-muted uppercase tracking-widest">
             <ChevronRight size={12} />
             Triage by
           </div>
@@ -76,3 +76,4 @@ export const FilterBar: React.FC<FilterBarProps> = ({ activeFilter, onFilterChan
     </div>
   );
 };
+

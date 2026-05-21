@@ -1,4 +1,4 @@
-/* 📐 ArchitectUX Theme Manager - Valeron */
+﻿/* ðŸ“ ArchitectUX Theme Manager - Valeron */
 
 export type Theme = 'light' | 'dark' | 'system';
 
@@ -59,9 +59,9 @@ class ThemeManager {
         document.head.appendChild(m);
         return m;
       })();
-    metaThemeColor.setAttribute('content', isDark ? '#000000' : '#ffffff');
+    metaThemeColor.setAttribute('content', isDark ? '#0B0B0D' : '#FAFAF8');
 
-    // 2. Dynamically swap SVG favicon — append cache-busting version param
+    // 2. Dynamically swap SVG favicon â€” append cache-busting version param
     //    so the browser re-fetches and doesn't serve the stale cached icon
     const faviconLink = document.getElementById('favicon-main') as HTMLLinkElement
       ?? (document.querySelector("link[rel='icon'][type='image/svg+xml']") as HTMLLinkElement);

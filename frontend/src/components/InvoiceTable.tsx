@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { InvoiceRow } from './InvoiceRow';
 import { Loader2 } from 'lucide-react';
 
@@ -79,3 +79,4 @@ export const InvoiceTable: React.FC<InvoiceTableProps> = ({
     </div>
   );
 };
+

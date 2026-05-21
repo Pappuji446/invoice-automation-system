@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 
 interface StatCardProps {
   label: string;
@@ -19,3 +19,4 @@ export const StatCard: React.FC<StatCardProps> = ({ label, value, icon }) => {
     </div>
   );
 };
+

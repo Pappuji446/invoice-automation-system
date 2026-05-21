@@ -1,0 +1,11 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120" width="400" height="120">
+  <rect width="400" height="120" fill="#0B0B0D"/>
+  <defs>
+    <linearGradient id="metallic" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#C4A882"/>
+      <stop offset="50%" stop-color="#E8D5B7"/>
+      <stop offset="100%" stop-color="#8B7D70"/>
+    </linearGradient>
+  </defs>
+  <text x="200" y="78" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="56" font-weight="300" letter-spacing="8" fill="url(#metallic)" text-anchor="middle" dominant-baseline="middle">Malrock</text>
+</svg>

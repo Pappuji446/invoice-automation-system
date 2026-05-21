@@ -1,50 +1,44 @@
-/* 📐 ArchitectUX Design System - Valeron */
+﻿/* Malrock Enterprise Design System */
 
 :root {
-  /* Spacing Scale (4px base) */
   --space-0: 0;
-  --space-1: 0.25rem;  /* 4px */
-  --space-2: 0.5rem;   /* 8px */
-  --space-3: 0.75rem;  /* 12px */
-  --space-4: 1rem;     /* 16px */
-  --space-5: 1.25rem;  /* 20px */
-  --space-6: 1.5rem;   /* 24px */
-  --space-8: 2rem;     /* 32px */
-  --space-10: 2.5rem;  /* 40px */
-  --space-12: 3rem;    /* 48px */
-  --space-16: 4rem;    /* 64px */
-  --space-20: 5rem;    /* 80px */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
 
-  /* Typography Scale (Major Third - 1.250) */
-  --text-xs: 0.75rem;    /* 12px */
-  --text-sm: 0.875rem;   /* 14px */
-  --text-base: 1rem;     /* 16px */
-  --text-lg: 1.25rem;    /* 20px */
-  --text-xl: 1.563rem;   /* 25px */
-  --text-2xl: 1.953rem;  /* 31px */
-  --text-3xl: 2.441rem;  /* 39px */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.563rem;
+  --text-2xl: 1.953rem;
+  --text-3xl: 2.441rem;
 
-  /* Font Weights */
   --font-light: 300;
   --font-normal: 400;
   --font-medium: 500;
   --font-semibold: 600;
   --font-bold: 700;
 
-  /* Elevation (Shadows) */
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.04);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.07), 0 4px 6px -4px rgb(0 0 0 / 0.05);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.08), 0 8px 10px -6px rgb(0 0 0 / 0.05);
 
-  /* Border Radius */
   --radius-xs: 2px;
-  --radius-sm: 4px;
+  --radius-sm: 3px;
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-full: 9999px;
 
-  /* Z-Index */
   --z-negative: -1;
   --z-elevated: 1;
   --z-dropdown: 10;
@@ -55,56 +49,60 @@
 
 /* Light Theme */
 :root {
-  --bg-primary: #ffffff;
-  --bg-secondary: #f9fafb;
-  --bg-tertiary: #f3f4f6;
-  
-  --surface-primary: #ffffff;
-  --surface-secondary: #f9fafb;
-  --surface-hover: #f3f4f6;
-  
-  --border-light: #f3f4f6;
-  --border-medium: #e5e7eb;
-  --border-strong: #d1d5db;
-  
-  --text-primary: #111827;
-  --text-secondary: #4b5563;
-  --text-muted: #9ca3af;
-  --text-inverted: #ffffff;
-  
-  --brand: #000000;
-  --brand-muted: #374151;
-  
-  --success: #10b981;
-  --error: #ef4444;
-  --warning: #f59e0b;
-  --info: #3b82f6;
-  --purple: #a855f7;
+  --bg-primary: #FAFAF8;
+  --bg-secondary: #F4F4F2;
+  --bg-tertiary: #EEEEED;
+
+  --surface-primary: #FFFFFF;
+  --surface-secondary: #F4F4F2;
+  --surface-hover: #F0EFED;
+
+  --border-light: #EEEEED;
+  --border-medium: #E4E4E7;
+  --border-strong: #C8C8CC;
+
+  --text-primary: #0B0B0D;
+  --text-secondary: #5E5E63;
+  --text-muted: #9CA3AF;
+  --text-inverted: #FFFFFF;
+
+  --brand: #0B0B0D;
+  --brand-muted: #5E5E63;
+  --accent-metallic: #8B7D70;
+  --accent-hover: #9B856F;
+
+  --success: #16a34a;
+  --error: #dc2626;
+  --warning: #d97706;
+  --info: #2563eb;
+  --purple: #7c3aed;
 }
 
 /* Dark Theme */
 .dark {
-  --bg-primary: #000000;
-  --bg-secondary: #0a0a0a;
-  --bg-tertiary: #171717;
-  
-  --surface-primary: #0a0a0a;
-  --surface-secondary: #171717;
-  --surface-hover: #1f1f1f;
-  
-  --border-light: #1f1f1f;
-  --border-medium: #262626;
-  --border-strong: #404040;
-  
-  --text-primary: #ffffff;
-  --text-secondary: #a1a1aa;
-  --text-muted: #52525b;
-  --text-inverted: #000000;
-  
-  --brand: #ffffff;
-  --brand-muted: #d1d5db;
-  
-  --success: #10b981;
+  --bg-primary: #0B0B0D;
+  --bg-secondary: #0F0F11;
+  --bg-tertiary: #141416;
+
+  --surface-primary: #141416;
+  --surface-secondary: #1A1A1C;
+  --surface-hover: #202023;
+
+  --border-light: #1C1C1F;
+  --border-medium: #232326;
+  --border-strong: #36363A;
+
+  --text-primary: #F2F0EC;
+  --text-secondary: #A7A09A;
+  --text-muted: #5A5A5F;
+  --text-inverted: #0B0B0D;
+
+  --brand: #F2F0EC;
+  --brand-muted: #A7A09A;
+  --accent-metallic: #8B7D70;
+  --accent-hover: #9B856F;
+
+  --success: #22c55e;
   --error: #ef4444;
   --warning: #f59e0b;
   --info: #3b82f6;

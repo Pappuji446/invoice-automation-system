@@ -1,9 +1,9 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 @import "./styles/design-system.css";
 @import "./styles/layout.css";
 @import "./styles/components.css";
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300;0,14..32,400;0,14..32,500;0,14..32,600;1,14..32,300&display=swap');
 
 /* THEME TOKENS (Tailwind V4 Mapping) */
 @theme {
@@ -15,13 +15,14 @@
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --color-text-muted: var(--text-muted);
-  
+
   --color-brand: var(--brand);
+  --color-accent: var(--accent-metallic);
   --color-green: var(--success);
   --color-red: var(--error);
   --color-yellow: var(--warning);
   --color-blue: var(--info);
-  
+
   --font-sans: 'Inter', ui-sans-serif, system-ui;
 }
 
@@ -31,48 +32,34 @@
     color: var(--text-primary);
     transition: background-color 0.2s ease, color 0.2s ease;
     -webkit-font-smoothing: antialiased;
-    font-family: 'Inter', sans-serif;
-    letter-spacing: -0.011em;
+    -moz-osx-font-smoothing: grayscale;
+    font-family: 'Inter', ui-sans-serif, system-ui;
+    font-weight: 400;
+    letter-spacing: -0.008em;
   }
 }
 
-/* Maintain backward compatibility for infra-* classes if needed, 
-   but they are now defined in components.css or mapped here */
 @layer components {
   .infra-btn-primary {
-    @apply px-4 py-2 bg-text-primary text-bg font-bold text-xs rounded transition-all hover:opacity-90 active:scale-[0.98];
+    @apply px-4 py-2 bg-text-primary text-bg font-medium text-xs rounded tracking-wide transition-all hover:opacity-85 active:scale-[0.98];
   }
 
   .infra-btn-secondary {
-    @apply px-4 py-2 bg-surface border border-border text-text-primary font-bold text-xs rounded transition-all hover:bg-surface-hover active:scale-[0.98];
+    @apply px-4 py-2 bg-surface border border-border text-text-primary font-medium text-xs rounded tracking-wide transition-all hover:bg-surface-hover hover:border-border-strong active:scale-[0.98];
   }
 
   .status-badge {
-    @apply px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest border;
+    @apply px-2 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider border;
   }
 
-  .status-valid { @apply bg-green/10 text-green border-green/20; }
-  .status-review { @apply bg-yellow/10 text-yellow border-yellow/20; }
-  .status-error { @apply bg-red/10 text-red border-red/20; }
-  .status-pending { @apply bg-blue/10 text-blue border-blue/20; }
+  .status-valid { @apply bg-green/8 text-green border-green/15; }
+  .status-review { @apply bg-yellow/8 text-yellow border-yellow/15; }
+  .status-error { @apply bg-red/8 text-red border-red/15; }
+  .status-pending { @apply bg-blue/8 text-blue border-blue/15; }
 }
 
-/* High-fidelity scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--border-medium);
-  border-radius: 10px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
-}
-
+/* Scrollbars */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-medium); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }

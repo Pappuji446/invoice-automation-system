@@ -1,23 +1,32 @@
-/** @type {import('tailwindcss').Config} */
+﻿/** @type {import('tailwindcss').Config} */
 export default {
   darkMode: "class",
   content: ["./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
       colors: {
-        bg: "var(--bg)",
-        surface: "var(--surface)",
-        border: "var(--border)",
+        bg: "var(--bg-primary)",
+        surface: "var(--surface-primary)",
+        border: "var(--border-medium)",
         textPrimary: "var(--text-primary)",
         textSecondary: "var(--text-secondary)",
-        green: "var(--green)",
-        red: "var(--red)",
-        yellow: "var(--yellow)"
+        accent: "var(--accent-metallic)",
+        accentHover: "var(--accent-hover)",
+        green: "var(--success)",
+        red: "var(--error)",
+        yellow: "var(--warning)",
+        blue: "var(--info)",
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-      }
-    }
+        sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+      },
+      fontSize: {
+        "2xs": ["0.625rem", { lineHeight: "1rem" }],
+      },
+      letterSpacing: {
+        enterprise: "0.08em",
+      },
+    },
   },
   plugins: [],
 };

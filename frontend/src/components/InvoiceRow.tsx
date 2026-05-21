@@ -1,4 +1,4 @@
-import { memo } from 'react';
+﻿import { memo } from 'react';
 import { Badge } from './Badge';
 import { Eye } from 'lucide-react';
 
@@ -47,7 +47,7 @@ export const InvoiceRow = memo(({ invoice, onSelect, isSelected, isSelectedForBu
       </td>
       <td className="infra-td">
         <div className="flex flex-col gap-1 w-16">
-          <div className="flex justify-between text-[8px] font-black text-text-muted uppercase">
+          <div className="flex justify-between text-[9px] font-medium text-text-muted uppercase">
             <span>QA</span>
             {invoice.confidenceScores?.state && invoice.confidenceScores.state !== 'VALID' ? (
               <span className={invoice.confidenceScores.state === 'SKIPPED' ? 'text-red' : 'text-yellow'}>
@@ -74,10 +74,10 @@ export const InvoiceRow = memo(({ invoice, onSelect, isSelected, isSelectedForBu
           <Badge type="status" value={invoice.status} />
           {invoice.extractionSource && (
             <div className="group relative">
-               {invoice.extractionSource === 'HYBRID_CONSENSUS' && <span className="text-yellow-500" title="Full AI/Regex Consensus">✨</span>}
-               {invoice.extractionSource === 'HYBRID_DISAGREE' && <span className="text-blue-500" title="Resolved Disagreement">🌓</span>}
-               {invoice.extractionSource === 'GEMINI_ONLY' && <span className="text-purple-500" title="AI Semantic Extraction">🧠</span>}
-               {invoice.extractionSource === 'REGEX' && <span className="text-text-muted" title="Deterministic Regex">⚙️</span>}
+               {invoice.extractionSource === 'HYBRID_CONSENSUS' && <span className="text-yellow-500" title="Full AI/Regex Consensus">âœ¨</span>}
+               {invoice.extractionSource === 'HYBRID_DISAGREE' && <span className="text-blue-500" title="Resolved Disagreement">ðŸŒ“</span>}
+               {invoice.extractionSource === 'GEMINI_ONLY' && <span className="text-purple-500" title="AI Semantic Extraction">ðŸ§ </span>}
+               {invoice.extractionSource === 'REGEX' && <span className="text-text-muted" title="Deterministic Regex">âš™ï¸</span>}
             </div>
           )}
         </div>
@@ -95,3 +95,4 @@ export const InvoiceRow = memo(({ invoice, onSelect, isSelected, isSelectedForBu
     </tr>
   );
 });
+

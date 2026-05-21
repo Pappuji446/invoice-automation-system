@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { X, Save, Loader2, Download, FileText, ExternalLink, Copy, Check, Cpu, Activity, RotateCw } from 'lucide-react';
 import { Badge } from './Badge';
 import { getInvoiceDetail, deletePurchaseOrder } from '../api';
@@ -145,7 +145,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
           <div className="flex flex-col">
             <span className="text-label">Audit Terminal</span>
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-black text-text-primary uppercase tracking-tight">Invoice Verification</h2>
+              <h2 className="text-sm font-medium text-text-primary uppercase tracking-tight">Invoice Verification</h2>
               <div className="px-1.5 py-0.5 bg-bg border border-border rounded text-[9px] font-mono text-text-muted flex items-center gap-1.5">
                 {invoice.id.split('-')[0]}
                 <button onClick={copyId} className="hover:text-text-primary transition-colors">
@@ -198,7 +198,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
               <div className="p-4 space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                    <div className="space-y-4">
-                      <span className="text-[9px] font-black text-text-muted uppercase tracking-tighter">Extracted Data</span>
+                      <span className="text-[10px] font-medium text-text-muted uppercase tracking-tighter">Extracted Data</span>
                       {[
                         { label: 'Entity', value: detailedInvoice?.vendor, color: getHighlightColor(detailedInvoice?.vendor, detailedInvoice?.matchedPO?.vendor) },
                         { label: 'Registry Ref', value: detailedInvoice?.poNumber, color: getHighlightColor(detailedInvoice?.poNumber, detailedInvoice?.matchedPO?.poNumber) },
@@ -215,7 +215,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
                    </div>
 
                    <div className="border-l border-border pl-4 space-y-4">
-                      <span className="text-[9px] font-black text-text-muted uppercase tracking-tighter">System Reference</span>
+                      <span className="text-[10px] font-medium text-text-muted uppercase tracking-tighter">System Reference</span>
                       {[
                         { label: 'PO Entity', value: detailedInvoice?.matchedPO?.vendor },
                         { label: 'PO Registry', value: detailedInvoice?.matchedPO?.poNumber },
@@ -234,7 +234,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
 
                 <div className="pt-3 border-t border-border">
                   <div className="flex flex-col gap-1">
-                    <span className="text-[8px] font-black text-text-muted uppercase tracking-tighter">Decision Reasoning</span>
+                    <span className="text-[9px] font-medium text-text-muted uppercase tracking-tighter">Decision Reasoning</span>
                     <p className={`text-[11px] font-bold leading-relaxed ${(detailedInvoice?.status || invoice.status) === 'VALID' ? 'text-green' : 'text-yellow'}`}>
                       {detailedInvoice?.decisionReason || invoice.decisionReason || 'System awaiting final consensus verification.'}
                     </p>
@@ -259,7 +259,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
                   {detailedInvoice.debugTrace.map((entry: any, i: number) => (
                     <div key={i} className="flex flex-col gap-1 border-l-2 border-purple/20 pl-3 py-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-[9px] font-black text-purple uppercase tracking-tight">{entry.stage || 'STAGE'}</span>
+                        <span className="text-[10px] font-medium text-purple uppercase tracking-tight">{entry.stage || 'STAGE'}</span>
                         {entry.latencyMs && <span className="text-[8px] font-mono text-text-muted">{entry.latencyMs}ms</span>}
                       </div>
                       <p className="text-[10px] text-text-primary font-bold leading-tight">
@@ -288,7 +288,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
                            <Activity size={12} className={state === 'VALID' ? 'text-success' : 'text-warning'} />
                            Field Integrity
                          </h3>
-                         <div className="text-[10px] font-black text-text-muted uppercase flex items-center gap-3">
+                         <div className="text-[10px] font-medium text-text-muted uppercase flex items-center gap-3">
                             <span>
                               Global Status: <span className={state === 'VALID' ? (globalScore >= 0.85 ? 'text-green' : 'text-red') : 'text-yellow'}>
                                 {state === 'VALID' ? `${(globalScore * 100).toFixed(0)}%` : state}
@@ -328,7 +328,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
 
             {/* MANUAL ADJUSTMENT */}
             <div className="space-y-4 pt-2">
-               <h3 className="text-[10px] font-black uppercase text-text-muted tracking-widest">Manual Adjustment</h3>
+               <h3 className="text-[10px] font-medium uppercase text-text-muted tracking-widest">Manual Adjustment</h3>
                <div className="grid grid-cols-2 gap-3">
                  {['invoiceNumber', 'vendor', 'amount', 'poNumber'].map((field) => (
                    <div key={field} className="space-y-1.5">
@@ -368,7 +368,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
               </button>
             </div>
             <p className="text-[8px] font-bold text-text-muted text-center uppercase tracking-tighter">
-              Press <span className="text-text-secondary">ESC</span> to cancel • <span className="text-text-secondary">ALT+A</span> to finalize
+              Press <span className="text-text-secondary">ESC</span> to cancel â€¢ <span className="text-text-secondary">ALT+A</span> to finalize
             </p>
           </div>
         </div>
@@ -380,13 +380,13 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
             <div className="absolute top-4 left-4 z-20 flex bg-surface border border-border rounded p-0.5 shadow-sm">
               <button 
                 onClick={() => setPreviewMode('invoice')}
-                className={`px-3 py-1 text-[9px] font-black uppercase tracking-widest rounded transition-all ${previewMode === 'invoice' ? 'bg-text-primary text-bg' : 'text-text-muted hover:text-text-primary'}`}
+                className={`px-3 py-1 text-[9px] font-medium uppercase tracking-wide rounded transition-all ${previewMode === 'invoice' ? 'bg-text-primary text-bg' : 'text-text-muted hover:text-text-primary'}`}
               >
                 Telemetry
               </button>
               <button 
                 onClick={() => setPreviewMode('po')}
-                className={`px-3 py-1 text-[9px] font-black uppercase tracking-widest rounded transition-all ${previewMode === 'po' ? 'bg-text-primary text-bg' : 'text-text-muted hover:text-text-primary'}`}
+                className={`px-3 py-1 text-[9px] font-medium uppercase tracking-wide rounded transition-all ${previewMode === 'po' ? 'bg-text-primary text-bg' : 'text-text-muted hover:text-text-primary'}`}
               >
                 Registry Ref
               </button>
@@ -448,7 +448,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
               <p className="text-[10px] font-bold uppercase tracking-widest">Preview Stream Unavailable</p>
               <button 
                 onClick={retryPreview}
-                className="infra-btn-secondary mt-4 flex items-center gap-2 text-[9px] font-black uppercase"
+                className="infra-btn-secondary mt-4 flex items-center gap-2 text-[10px] font-medium uppercase"
               >
                 <RotateCw size={12} />
                 <span>Retry Connection</span>
@@ -460,3 +460,4 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
     </div>
   );
 };
+
