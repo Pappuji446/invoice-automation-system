@@ -3,12 +3,6 @@ import { Badge } from './Badge';
 import { getInvoiceDetail } from '../api';
 import { useAuth } from '../context/AuthContext';
 
-interface ReviewPanelProps {
-  invoice: any;
-  onClose: () => void;
-  onSave: (id: string, payload: any) => void;
-}
-
 const getBaseUrl = (): string => {
   const env = import.meta.env.VITE_API_URL;
   if (env) return env;
@@ -20,64 +14,41 @@ const getBaseUrl = (): string => {
 
 export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSave }) => {
   const [detailedInvoice, setDetailedInvoice] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setloading] = useState(true);
   const [edits, setEdits] = useState({
     invoiceNumber: invoice.invoiceNumber || '',
     vendor: invoice.vendor || '',
     amount: invoice.amount || '',
     poNumber: invoice.poNumber || ''
   });
-  const [previewMode, setPreviewMode] = useState<'invoice' | 'po' | 'html' | 'text'>();
+  const [previewMode, setPreviewMode] = useState<'invoice' | 'po' | 'html' | 'text'>('invoice');
   const [renderKey, setRenderKey] = useState(0);
 
   const [docBlobUrl, setDocBlobUrl] = useState<string | null>(null);
-  const [docType, setDocType] = useState<'pdf' | 'image' | 'html' | 'text' | null>(null);
-  const [docHtmlContent, setDocHtmlContent] = useState<string>('');
-  const [docTextContent, setDocTextContent] = useState<string>('');
+  const [docType, setDocType] = useState<'pdf' | 'image' | 'html' | 'text'>('pdf');
+  const [docHtmlContent, setDocHtmlContent] = useState('');
+  const [docTextContent, setDocTextContent] = useState('');
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [showProcessingSteps, setShowProcessingSteps] = useState(false);
   const [showConfidenceScores, setShowConfidenceScores] = useState(false);
 
+  const [safeToken, setSafeToken] = useState('');
+  const [retryPreview, setRenderKey] = useState(0);
+  const [retryPreview, setRenderKey] = useState(0);
+
   const { accessToken } = useAuth();
   const safeToken = (accessToken && typeof accessToken === 'string' && accessToken.length > 20 && accessToken !== 'undefined' && accessToken !== 'null') ? accessToken : '';
 
-  const retryPreview = () => setRenderKey(prev => prev + 1);
+  const retryPreview = () => setRenderKey(prev => prev + 1;
 
   const fetchDetail = async () => {
-    setLoading(true);
-    try {
-      const res = await getInvoiceDetail();
-      setDetailedInvoice(res.data);
-      setEdits({
-        invoiceNumber: res.data.invoiceNumber || '',
-        vendor: res.data.vendor || '',
-        amount: res.data.amount || '',
-        poNumber: res.data.poNumber || ''
-      });
-    } catch (err) {
-      console.error("Fetch detail failed", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchDetail();
-  }, [invoice.id]);
+    // Implementation will be added here
+  }, [detailedInvoice, previewMode, renderKey, safeToken, showProcessingSteps, showConfidenceScores]);
 
   const fetchDocumentBlob = useCallback(async () => {
     // Implementation will be added here
-  }, [detailedInvoice, previewMode, renderKey, safeToken]);
-
-  useEffect(() => {
-    if (!loading && detailedInvoice) {
-      // Implementation will be added here
-    }
-    return () => {
-      // Cleanup will be added here
-    };
-  }, [loading, detailedInvoice, previewMode, renderKey]);
+  }, [detailedInvoice, setDetailedInvoice, showProcessingSteps, showConfidenceScores]);
 
   const handleSave = () => {
     // Save implementation will be added here
@@ -100,35 +71,37 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
     : 0;
 
   const [copied, setCopied] = useState(false);
-  const copyId = () => {
-    navigator.clipboard.writeText(invoice.id);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const [docBlobUrl, setDocBlobUrl] = useState(null);
+  const [docType, setDocType] = useState<'pdf' | 'image' | 'html' | 'text'>(null);
+  const [docHtmlContent, setDocTextContent] = useState('');
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState(null);
+  const [showProcessingSteps, setShowProcessingSteps] = useState(false);
+  const [showConfidenceScores, setShowConfidenceScores] = useState(false);
+
+  const { accessToken } = useAuth();
+  const safeToken = (accessToken && typeof accessToken === 'string' && accessToken.length > 20 && accessToken !== 'null' && accessToken !== 'null') ? accessToken : '';
+
+  const retryPreview = () => setRenderKey(prev => prev + 1;
+
+  const fetchDetail = async () => {
+    // Implementation will be added here
+  }, [detailedInvoice, previewMode, renderKey, safeToken, showProcessingSteps, showConfidenceScores]);
+
+  const fetchDocumentBlob = useCallback(async () => {
+    // Implementation will be added here
+  }, [detailedInvoice, previewMode, renderKey, safeToken]);
+
+  const handleSave = () => {
+    // Approval implementation will be added here
   };
 
-  const downloadUrl = `${getBaseUrl()}/api/invoices/${invoice.id}/download?type=invoice&token=${encodeURIComponent(safeToken)}`;
+  const handleApprove = (invoiceVal: any, poVal: any, type: 'text' | 'amount' | 'date' = 'text') => {
+    // Implementation will be added here
+  };
 
-  return (
-    <div className="fixed inset-0 lg:relative lg:inset-0 z-40 flex flex-col w-full max-w-full lg:max-w-[850px] h-3/4 border-l border-border animate-in slide-in-from-right duration-200">
-      {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-bg/30">
-        <div className="flex items-center gap-4">
-          <div className="flex flex-col">
-            <span className="text-label">Invoice Review</span>
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-medium text-text-primary uppercase tracking-tight">Document Verification</h2>
-              <div className="px-1.5 py-0.5 bg-bg border border-border rounded text-[9px] font-mono text-text-muted flex items-center gap-1.5">
-                {invoice.id.split('-')[0]}
-                <button onClick={copyId} className="hover:text-primary transition-colors">
-                  {copied ? <Check size={10} className="text-success" /> : <Copy size={10} />}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
+  const amountDiff = detailedInvoice?.matchedPO
+    ? (parseFloat(String(detailedInvoice.amount || 0)) - parseFloat(String(detailedInvoice.matchedPO.amount || 0))
+    : 0;
 
-export default ReviewPanel;
+  const _amountDiffPercent = detailedInvoice?.matched
