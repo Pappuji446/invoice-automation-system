@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X, Save, Loader2, Download, FileText, ExternalLink, Copy, Check, Cpu, Activity, RotateCw } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { X, Save, Loader2, Download, FileText, ExternalLink, Copy, Check, Cpu, Activity, RotateCw, AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react';
 import { Badge } from './Badge';
 import { getInvoiceDetail, deletePurchaseOrder } from '../api';
 import { useAuth } from '../context/AuthContext';
@@ -9,6 +9,15 @@ interface ReviewPanelProps {
   onClose: () => void;
   onSave: (id: string, payload: any) => void;
 }
+
+const getBaseUrl = (): string => {
+  const env = import.meta.env.VITE_API_URL;
+  if (env) return env;
+  if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+    return 'http://localhost:3001';
+  }
+  return window.location.origin;
+};
 
 export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSave }) => {
   const [detailedInvoice, setDetailedInvoice] = useState<any>(null);
@@ -21,11 +30,20 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
   });
   const [previewMode, setPreviewMode] = useState<'invoice' | 'po'>('invoice');
   const [renderKey, setRenderKey] = useState(0);
-  const [iframeLoading, setIframeLoading] = useState(true);
 
-  useEffect(() => {
-    setIframeLoading(true);
-  }, [previewMode, invoice.id, renderKey]);
+  const [docBlobUrl, setDocBlobUrl] = useState<string | null>(null);
+  const [docType, setDocType] = useState<'pdf' | 'image' | 'html' | 'text' | null>(null);
+  const [docHtmlContent, setDocHtmlContent] = useState<string>('');
+  const [docTextContent, setDocTextContent] = useState<string>('');
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const prevBlobRef = useRef<string | null>(null);
+
+  const [showProcessingSteps, setShowProcessingSteps] = useState(false);
+  const [showConfidenceScores, setShowConfidenceScores] = useState(false);
+
+  const { accessToken } = useAuth();
+  const safeToken = (accessToken && typeof accessToken === 'string' && accessToken.length > 20 && accessToken !== 'undefined' && accessToken !== 'null') ? accessToken : '';
 
   const retryPreview = () => setRenderKey(prev => prev + 1);
 
@@ -51,14 +69,102 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
     fetchDetail();
   }, [invoice.id]);
 
-  const _handleDeletePO = async () => {
-    if (!detailedInvoice?.matchedPO) return;
-    const poNum = detailedInvoice.matchedPO.poNumber;
-    
-    if (!window.confirm(`Delete Purchase Order ${poNum}? This will remove the PO record and its document. This cannot be undone.`)) {
+  const fetchDocumentBlob = useCallback(async () => {
+    let urlPath = previewMode === 'invoice'
+      ? detailedInvoice?.previewUrl || detailedInvoice?.fileUrl
+      : (detailedInvoice?.poPreviewUrl || (edits.poNumber ? `/api/po/${edits.poNumber}/render` : null));
+
+    if (!urlPath) {
+      setDocType(null);
+      setDocBlobUrl(null);
+      setPreviewError(null);
       return;
     }
 
+    if (prevBlobRef.current) {
+      URL.revokeObjectURL(prevBlobRef.current);
+      prevBlobRef.current = null;
+    }
+
+    setPreviewLoading(true);
+    setPreviewError(null);
+    setDocBlobUrl(null);
+    setDocType(null);
+    setDocHtmlContent('');
+    setDocTextContent('');
+
+    try {
+      let fetchUrl = urlPath;
+      if (urlPath.startsWith('/api/')) {
+        const base = getBaseUrl();
+        const sep = urlPath.includes('?') ? '&' : '?';
+        fetchUrl = `${base}${urlPath}${sep}v=${renderKey}`;
+      }
+
+      const response = await fetch(fetchUrl, {
+        method: 'GET',
+        headers: {
+          ...(safeToken ? { 'Authorization': `Bearer ${safeToken}` } : {}),
+        },
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          throw new Error('Session expired. Please refresh the page to re-authenticate.');
+        }
+        throw new Error(`Server returned ${response.status}. The document may be temporarily unavailable.`);
+      }
+
+      const contentType = (response.headers.get('Content-Type') || '').toLowerCase();
+
+      if (contentType.includes('application/pdf')) {
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        prevBlobRef.current = url;
+        setDocBlobUrl(url);
+        setDocType('pdf');
+      } else if (contentType.includes('image/')) {
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        prevBlobRef.current = url;
+        setDocBlobUrl(url);
+        setDocType('image');
+      } else if (contentType.includes('text/html')) {
+        const text = await response.text();
+        if (text.includes('<div id="root">') || text.includes('<title>Malrock</title>') || text.includes('createRoot')) {
+          throw new Error('Received application shell instead of document. Backend may be misconfigured.');
+        }
+        setDocHtmlContent(text);
+        setDocType('html');
+      } else {
+        const text = await response.text();
+        setDocTextContent(text);
+        setDocType('text');
+      }
+    } catch (err: any) {
+      console.error('Document fetch failed:', err);
+      setPreviewError(err.message || 'Failed to load document preview. The server may be starting up.');
+    } finally {
+      setPreviewLoading(false);
+    }
+  }, [detailedInvoice, previewMode, edits.poNumber, renderKey, safeToken]);
+
+  useEffect(() => {
+    if (!loading && detailedInvoice) {
+      fetchDocumentBlob();
+    }
+    return () => {
+      if (prevBlobRef.current) {
+        URL.revokeObjectURL(prevBlobRef.current);
+        prevBlobRef.current = null;
+      }
+    };
+  }, [loading, detailedInvoice, previewMode, renderKey]);
+  const _handleDeletePO = async () => {
+    if (!detailedInvoice?.matchedPO) return;
+    const poNum = detailedInvoice.matchedPO.poNumber;
+    if (!window.confirm(`Delete Purchase Order ${poNum}? This cannot be undone.`)) return;
     try {
       await deletePurchaseOrder(poNum);
       fetchDetail();
@@ -68,79 +174,56 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
     }
   };
 
-  // Keyboard Shortcuts for Flow-State Review
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.altKey && e.key === 'a') {
-        e.preventDefault();
-        handleApprove();
-      } else if (e.altKey && e.key === 's') {
-        e.preventDefault();
-        handleSave();
-      } else if (e.key === 'Escape') {
-        onClose();
-      }
+      if (e.altKey && e.key === 'a') { e.preventDefault(); handleApprove(); }
+      else if (e.altKey && e.key === 's') { e.preventDefault(); handleSave(); }
+      else if (e.key === 'Escape') { onClose(); }
     };
-
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [edits, detailedInvoice]);
 
   const handleSave = () => {
-    onSave(invoice.id, {
-      ...edits,
-      amount: edits.amount ? parseFloat(edits.amount.toString()) : null
-    });
+    onSave(invoice.id, { ...edits, amount: edits.amount ? parseFloat(edits.amount.toString()) : null });
   };
 
   const handleApprove = () => {
-    onSave(invoice.id, {
-      ...edits,
-      amount: edits.amount ? parseFloat(edits.amount.toString()) : null,
-      __isApproval: true 
-    });
+    onSave(invoice.id, { ...edits, amount: edits.amount ? parseFloat(edits.amount.toString()) : null, __isApproval: true });
   };
 
   const getHighlightColor = (invoiceVal: any, poVal: any, type: 'text' | 'amount' | 'date' = 'text') => {
     if (!poVal) return 'text-text-primary';
-    
     const normalize = (s: any) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     const invNorm = normalize(invoiceVal);
     const poNorm = normalize(poVal);
-
     if (invNorm === poNorm) return 'text-green';
-
     if (type === 'amount') {
       const invAmt = parseFloat(String(invoiceVal).replace(/[^0-9.]/g, '')) || 0;
       const poAmt = parseFloat(String(poVal).replace(/[^0-9.]/g, '')) || 0;
       const diff = Math.abs(invAmt - poAmt);
       const diffPercent = poAmt > 0 ? (diff / poAmt) : 0;
-      
       if (diffPercent <= 0.02) return 'text-green';
       if (diffPercent <= 0.10) return 'text-yellow';
       return 'text-red';
     }
-
     return 'text-red';
   };
 
-  const amountDiff = detailedInvoice?.matchedPO 
+  const amountDiff = detailedInvoice?.matchedPO
     ? (parseFloat(String(detailedInvoice.amount || 0)) - parseFloat(String(detailedInvoice.matchedPO.amount || 0)))
     : 0;
   const _amountDiffPercent = detailedInvoice?.matchedPO && detailedInvoice.matchedPO.amount > 0
-    ? (Math.abs(amountDiff) / detailedInvoice.matchedPO.amount) * 100
-    : 0;
+    ? (Math.abs(amountDiff) / detailedInvoice.matchedPO.amount) * 100 : 0;
 
   const [copied, setCopied] = useState(false);
-
   const copyId = () => {
     navigator.clipboard.writeText(invoice.id);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const { accessToken } = useAuth();
-  const safeToken = (accessToken && typeof accessToken === 'string' && accessToken.length > 20 && accessToken !== 'undefined' && accessToken !== 'null') ? accessToken : '';
+  const downloadUrl = `${getBaseUrl()}/api/invoices/${invoice.id}/download?type=invoice&token=${encodeURIComponent(safeToken)}`;
 
   return (
     <div className="fixed inset-0 lg:relative lg:inset-auto z-40 flex flex-col w-full max-w-full lg:max-w-[850px] h-full bg-surface border-l border-border animate-in slide-in-from-right duration-200">
@@ -150,7 +233,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
           <div className="flex flex-col">
             <span className="text-label">Invoice Review</span>
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-medium text-text-primary uppercase tracking-tight">Invoice Verification</h2>
+              <h2 className="text-sm font-medium text-text-primary uppercase tracking-tight">Document Verification</h2>
               <div className="px-1.5 py-0.5 bg-bg border border-border rounded text-[9px] font-mono text-text-muted flex items-center gap-1.5">
                 {invoice.id.split('-')[0]}
                 <button onClick={copyId} className="hover:text-text-primary transition-colors">
@@ -162,24 +245,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
         </div>
         <div className="flex items-center gap-3">
           {detailedInvoice?.previewUrl && (
-             <a 
-               href={(() => {
-                 const url = detailedInvoice.previewUrl;
-                 if (url.startsWith('/api/')) {
-                   const separator = url.includes('?') ? '&' : '?';
-                   const baseUrl = import.meta.env.VITE_API_URL || 
-                     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
-                       ? 'http://localhost:3001' 
-                       : '');
-                    return `${baseUrl}${url}${separator}token=${encodeURIComponent(safeToken)}`;
-                 }
-                 return url;
-               })()}
-               target="_blank" 
-               rel="noopener noreferrer"
-               className="infra-btn-secondary !p-2"
-               title="View Original Document"
-             >
+             <a href={downloadUrl} target="_blank" rel="noopener noreferrer" className="infra-btn-secondary !p-2" title="View Original Document">
                <ExternalLink size={14} />
              </a>
           )}
@@ -190,20 +256,17 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
       </div>
 
       <div className="flex flex-1 overflow-hidden h-full">
-        {/* LEFT: DETAIL VIEW & FORM (45%) */}
-        <div className="w-full lg:w-[400px] flex flex-col border-r border-border overflow-y-auto scrollbar-hide bg-bg/10">
-          <div className="p-5 space-y-6">
-            
-            {/* COMPARISON ENGINE */}
+        {/* LEFT: DETAIL VIEW & FORM */}
+        <div className="w-full lg:w-[380px] flex flex-col border-r border-border overflow-y-auto scrollbar-hide bg-bg/10">
+          <div className="p-5 space-y-5">
             <div className="infra-card overflow-hidden">
               <div className="px-4 py-3 border-b border-border bg-bg-secondary flex justify-between items-center">
                 <span className="text-label flex items-center gap-2">
                    <Activity size={12} />
-                   Invoice vs PO Comparison
+                   Invoice vs PO
                 </span>
                 <Badge type="status" value={detailedInvoice?.status || invoice.status} />
               </div>
-              
               <div className="p-4 space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                    <div className="space-y-4">
@@ -216,13 +279,10 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
                       ].map((item, idx) => (
                         <div key={idx}>
                           <p className="text-xs text-text-muted mb-0.5">{item.label}</p>
-                          <p className={`text-sm font-medium truncate ${item.color || 'text-text-primary'}`}>
-                            {item.value || '---'}
-                          </p>
+                          <p className={`text-sm font-medium truncate ${item.color || 'text-text-primary'}`}>{item.value || '---'}</p>
                         </div>
                       ))}
                    </div>
-
                    <div className="border-l border-border pl-4 space-y-4">
                       <span className="text-xs text-text-muted">Purchase Order</span>
                       {[
@@ -233,14 +293,11 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
                       ].map((item, idx) => (
                         <div key={idx}>
                           <p className="text-xs text-text-muted mb-0.5">{item.label}</p>
-                          <p className="text-sm font-medium text-text-secondary truncate">
-                            {item.value || '---'}
-                          </p>
+                          <p className="text-sm font-medium text-text-secondary truncate">{item.value || '---'}</p>
                         </div>
                       ))}
                    </div>
                 </div>
-
                 <div className="pt-3 border-t border-border">
                   <div className="flex flex-col gap-1">
                     <span className="text-xs text-text-muted">Validation Result</span>
@@ -251,237 +308,3 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
                 </div>
               </div>
             </div>
-
-            {/* TRUST LAYER: CONSENSUS TRACE */}
-            {detailedInvoice?.debugTrace && Array.isArray(detailedInvoice.debugTrace) && (
-              <div className="infra-card p-4 space-y-4 bg-bg/30 border-border">
-                <div className="flex items-center justify-between">
-                   <h3 className="text-label flex items-center gap-2">
-                     <Cpu size={12} className="text-purple" />
-                     Processing Steps
-                   </h3>
-                   <span className="px-2 py-0.5 bg-surface-secondary border border-border rounded text-xs font-mono text-text-muted">
-                     TRACE
-                   </span>
-                </div>
-                <div className="space-y-3">
-                  {detailedInvoice.debugTrace.map((entry: any, i: number) => (
-                    <div key={i} className="flex flex-col gap-1 border-l-2 border-border-medium pl-3 py-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium text-purple">{entry.stage || 'STAGE'}</span>
-                        {entry.latencyMs && <span className="text-xs font-mono text-text-muted">{entry.latencyMs}ms</span>}
-                      </div>
-                      <p className="text-sm text-text-primary leading-snug">
-                        {entry.explanation || entry.reason || entry.error || 'Stage executed successfully'}
-                      </p>
-                      {entry.source && <span className="text-xs text-text-muted">Source: {entry.source}</span>}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* VALIDATION TRACE */}
-            {detailedInvoice?.confidenceScores && (
-              <div className="infra-card p-4 space-y-4 bg-bg/30 ">
-                {(() => {
-                  const safeConf = (v: any) => { const n = typeof v === 'number' && Number.isFinite(v) ? v : 0; return Math.max(0, Math.min(1, n)); };
-                  const scores = detailedInvoice.confidenceScores as any;
-                  const state = scores?.state || 'VALID';
-                  const globalScore = safeConf(detailedInvoice.extractionScore);
-                  
-                  return (
-                    <>
-                      <div className="flex items-center justify-between">
-                         <h3 className="text-label flex items-center gap-2">
-                           <Activity size={12} className={state === 'VALID' ? 'text-success' : 'text-warning'} />
-                           Field Integrity
-                         </h3>
-                         <div className="text-[10px] font-medium text-text-muted uppercase flex items-center gap-3">
-                            <span>
-                              Global Status: <span className={state === 'VALID' ? (globalScore >= 0.85 ? 'text-green' : 'text-red') : 'text-yellow'}>
-                                {state === 'VALID' ? `${(globalScore * 100).toFixed(0)}%` : state}
-                              </span>
-                            </span>
-                         </div>
-                      </div>
-                      
-                      <div className="grid grid-cols-1 gap-3">
-                        {Object.entries(scores.fields || {})
-                          .map(([field, rawScore]) => {
-                            const score = safeConf(rawScore);
-                            const isDegraded = state !== 'VALID';
-                            return (
-                              <div key={field} className="space-y-1">
-                                <div className="flex justify-between items-center text-xs font-medium">
-                                  <span className="text-text-muted">{field.replace(/([A-Z])/g, ' $1')}</span>
-                                  <span className={isDegraded ? 'text-yellow' : (score >= 0.85 ? 'text-green' : score >= 0.7 ? 'text-yellow' : 'text-red')}>
-                                    {isDegraded ? state : `${(score * 100).toFixed(0)}%`}
-                                  </span>
-                                </div>
-                                <div className="h-1 bg-border rounded-full overflow-hidden">
-                                  <div 
-                                    className={`h-full ${isDegraded ? 'bg-yellow' : (score >= 0.85 ? 'bg-green' : score >= 0.7 ? 'bg-yellow' : 'bg-red')}`}
-                                    style={{ width: `${isDegraded ? 100 : score * 100}%` }}
-                                  />
-                                </div>
-                              </div>
-                            );
-                          })}
-                      </div>
-                    </>
-                  );
-                })()}
-              </div>
-            )}
-
-            {/* MANUAL ADJUSTMENT */}
-            <div className="space-y-4 pt-2">
-               <h3 className="text-xs text-text-muted">Edit Fields</h3>
-               <div className="grid grid-cols-2 gap-3">
-                 {['invoiceNumber', 'vendor', 'amount', 'poNumber'].map((field) => (
-                   <div key={field} className="space-y-1.5">
-                     <label className="text-xs text-text-muted">
-                       {field.replace(/([A-Z])/g, ' $1').trim()}
-                     </label>
-                     <input 
-                       value={edits[field as keyof typeof edits]} 
-                       onChange={(e) => setEdits({...edits, [field]: e.target.value})}
-                       className="w-full bg-surface border border-border rounded px-3 py-1.5 text-xs text-text-primary focus:outline-none focus:border-text-primary transition-all font-bold"
-                       placeholder="..."
-                     />
-                   </div>
-                 ))}
-               </div>
-            </div>
-          </div>
-
-          {/* Action Footer */}
-          <div className="mt-auto p-5 border-t border-border bg-bg/50 space-y-3">
-            <div className="flex gap-3">
-              <button 
-                onClick={handleSave}
-                className="infra-btn-secondary flex-1 flex items-center justify-center gap-2 h-10 text-sm font-medium"
-                title="Save changes without final approval (Alt+S)"
-              >
-                <Save size={14} />
-                Save (Alt+S)
-              </button>
-              <button 
-                onClick={handleApprove}
-                className="infra-btn-primary flex-[1.5] flex items-center justify-center gap-2 h-10 text-sm font-medium"
-                title="Finalize and move to ERP (Alt+A)"
-              >
-                <Check size={14} />
-                Approve (Alt+A)
-              </button>
-            </div>
-            <p className="text-xs text-text-muted text-center">
-              Press <span className="text-text-secondary">ESC</span> to cancel • <span className="text-text-secondary">ALT+A</span> to finalize
-            </p>
-          </div>
-        </div>
-
-        {/* RIGHT: PREVIEW (60%) */}
-        <div className="hidden lg:flex lg:flex-1 flex-col bg-bg relative">
-          {/* Document Switcher */}
-          {(detailedInvoice?.poPreviewUrl || edits.poNumber) && (
-            <div className="absolute top-4 left-4 z-20 flex bg-surface border border-border rounded p-0.5 shadow-sm">
-              <button 
-                onClick={() => setPreviewMode('invoice')}
-                className={`px-3 py-1 text-xs font-medium rounded transition-all ${previewMode === 'invoice' ? 'bg-text-primary text-bg' : 'text-text-muted hover:text-text-primary'}`}
-              >
-                Invoice
-              </button>
-              <button 
-                onClick={() => setPreviewMode('po')}
-                className={`px-3 py-1 text-xs font-medium rounded transition-all ${previewMode === 'po' ? 'bg-text-primary text-bg' : 'text-text-muted hover:text-text-primary'}`}
-              >
-                PO Number
-              </button>
-            </div>
-          )}
-
-          {loading ? (
-             <div className="flex-1 flex flex-col items-center justify-center gap-4 text-text-muted p-10 text-center">
-                <Loader2 className="animate-spin" size={32} />
-                <p className="text-sm text-text-secondary">Loading document...</p>
-             </div>
-          ) : (previewMode === 'invoice' ? detailedInvoice?.previewUrl : detailedInvoice?.poPreviewUrl) ? (
-            <div className="flex-1 flex flex-col relative h-full">
-               <div className="absolute top-4 right-4 z-10 flex gap-2">
-                  <button 
-                    onClick={retryPreview}
-                    className="infra-btn-secondary !p-2"
-                    title="Reload preview"
-                  >
-                    <RotateCw size={14} />
-                  </button>
-                  <a 
-                    href={`${import.meta.env.VITE_API_URL || ''}/api/invoices/${invoice.id}/download?token=${encodeURIComponent(safeToken)}`} 
-                    download 
-                    className="infra-btn-secondary !p-2"
-                  >
-                    <Download size={14} />
-                  </a>
-               </div>
-               {!accessToken ? (
-                 <div className="flex-1 flex items-center justify-center text-text-muted text-xs font-medium text-text-secondary">
-                    Authenticating...
-                 </div>
-               ) : (
-                 <div className="flex-1 w-full h-full relative bg-surface">
-                   {iframeLoading && (
-                     <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-bg gap-4 text-text-secondary">
-                       <Loader2 className="animate-spin text-text-secondary" size={32} />
-                       <p className="text-sm text-text-secondary font-medium">Rendering document...</p>
-                     </div>
-                   )}
-                   <iframe 
-                                    key={`${previewMode}-${invoice.id}-${renderKey}`}
-                                    src={(() => {
-                                      let url = previewMode === 'invoice' 
-                                        ? detailedInvoice?.previewUrl || detailedInvoice?.fileUrl 
-                                        : (detailedInvoice?.poPreviewUrl || (edits.poNumber ? `/api/po/${edits.poNumber}/render` : null));
-                                        
-                                      if (!url) return '';
-                                      if (url.startsWith('/api/')) {
-                                        const separator = url.includes('?') ? '&' : '?';
-                                        const baseUrl = import.meta.env.VITE_API_URL || 
-                                       (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
-                                         ? 'http://localhost:3001' 
-                                         : '');
-                                        return `${baseUrl}${url}${separator}token=${encodeURIComponent(safeToken)}&v=${renderKey}`;
-                                      }
-                                      return url;
-                                    })()}
-                                    onLoad={() => setIframeLoading(false)}
-                                      className="w-full h-full border-none bg-white"
-                                    width="100%"
-                                    height="100%"
-                                    title="Document Preview"
-                                   />
-                 </div>
-               )}
-            </div>
-          ) : (
-            <div className="flex-1 flex flex-col items-center justify-center gap-4 text-text-muted p-10 text-center">
-              <FileText size={48} className="opacity-10" />
-              <p className="text-xs font-medium text-text-secondary">No preview available</p>
-              <button 
-                onClick={retryPreview}
-                className="infra-btn-secondary mt-4 flex items-center gap-2 text-[10px] font-medium uppercase"
-              >
-                <RotateCw size={12} />
-                <span>Retry</span>
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-
-
