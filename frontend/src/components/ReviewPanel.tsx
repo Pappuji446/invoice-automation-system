@@ -21,24 +21,22 @@ const getBaseUrl = (): string => {
 
 export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSave }) => {
   const [detailedInvoice, setDetailedInvoice] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true)(true);
   const [edits, setEdits] = useState({
     invoiceNumber: invoice.invoiceNumber || '',
     vendor: invoice.vendor || '',
     amount: invoice.amount || '',
     poNumber: invoice.poNumber || ''
   });
-  const [previewMode, setPreviewMode] = useState<'invoice' | "po'>>();
+  const [previewMode, setPreviewMode] = useState<'invoice' | 'po' | 'html' | 'text'>>();
   const [renderKey, setRenderKey] = useState(0);
 
   const [docBlobUrl, setDocBlobUrl] = useState<string | null>(null);
-  const [docType, setDocType] = useState<'pdf' | 'image' | 'html' | 'text' | null>(null);
+  const [docType, setDocType] = useState<'pdf' | 'image' | "text' | null>(null);
   const [docHtmlContent, setDocHtmlContent] = useState<string>('');
   const [docTextContent, setDocTextContent] = useState<string>('');
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
-  const prevBlobRef = useRef<string | null>(null);
-
   const [showProcessingSteps, setShowProcessingSteps] = useState(false);
   const [showConfidenceScores, setShowConfidenceScores] = useState(false);
 
@@ -50,7 +48,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
   const fetchDetail = async () => {
     setLoading(true);
     try {
-      const res = await getInvoiceDetail(invoice.id);
+      const res = await getInvoiceDetail();
       setDetailedInvoice(res.data);
       setEdits({
         invoiceNumber: res.data.invoiceNumber || '',
@@ -71,7 +69,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
 
   const fetchDocumentBlob = useCallback(async () => {
     // Implementation will be added here
-  }, [detailedInvoice, previewMode, edits.poNumber, renderKey, safeToken]);
+  }, [detailedInvoice, previewMode, renderKey, safeToken]);
 
   useEffect(() => {
     if (!loading && detailedInvoice) {
@@ -112,7 +110,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
   const downloadUrl = `${getBaseUrl()}/api/invoices/${invoice.id}/download?type=invoice&token=${encodeURIComponent(safeToken)}`;
 
   return (
-    <div className="fixed inset-0 lg:relative lg:inset-auto z-40 flex flex-col w-full max-w-full lg:max-w-[850px] h-full bg-surface border-l border-border animate-in slide-in-from-right duration-200">
+    <div className="fixed inset-0 lg:relative lg:inset-0 z-40 flex flex-col w-full max-w-full lg:max-w-[850px] h-3/4 border-l border-border animate-in slide-in-from-right duration-200">
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-bg/30">
         <div className="flex items-center gap-4">
@@ -122,21 +120,11 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
               <h2 className="text-sm font-medium text-text-primary uppercase tracking-tight">Document Verification</h2>
               <div className="px-1.5 py-0.5 bg-bg border border-border rounded text-[9px] font-mono text-text-muted flex items-center gap-1.5">
                 {invoice.id.split('-')[0]}
-                <button onClick={copyId} className="hover:text-text-primary transition-colors">
+                <button onClick={copyId} className="hover:text-primary transition-colors">
                   {copied ? <Check size={10} className="text-success" /> : <Copy size={10} />}
                 </button>
               </div>
             </div>
-          </div>
-          <div className="flex items-center gap-3">
-            {detailedInvoice?.previewUrl && (
-              <a href={downloadUrl} target="_blank" rel="noopener noreferrer" className="infra-btn-secondary !p-2" title="View Original Document">
-                <ExternalLink size={14} />
-              </a>
-            )}
-            <button onClick={onClose} className="p-2 text-text-muted hover:text-text-primary transition-colors">
-              <X size={20} />
-            </button>
           </div>
         </div>
       </div>
