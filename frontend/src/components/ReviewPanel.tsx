@@ -265,25 +265,26 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
                       <span className="text-xs text-text-muted">Purchase Order</span>
                       {[
                         { label: 'PO Vendor', value: detailedInvoice?.matchedPO?.vendor },
-                        { label: 'PO Number', value: detailed, setDocType('pdf');
-      setDocBlobUrl(url);
-      setDocType('pdf');
-    } else if (contentType.includes('image/')) {
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      prevBlobRef.current = url;
-      setDocBlobUrl(url);
-      setDocType('image');
-    } else if (contentType.includes('text/html')) {
-      const text = await response.text();
-      if (text.includes('<div id="root">') || text.includes('<title>Malrock</title>') || text.includes('createRoot')) {
-        throw new Error('Received application shell instead of document. Backend may be misconfigured.');
-      }
-      setDocHtmlContent(text);
-      setDocType('html');
-    } else {
-      const text = await response.text();
-      setDocTextContent(text);
+                        { label: 'PO Number', value: detailedInvoice?.matchedPO?.poNumber }
+                      ].map((item, idx) => (
+                        <div key={idx}>
+                          <p className="text-xs text-text-muted mb-0.5">{item.label}</p>
+                          <p className={`text-sm font-medium truncate ${item.color || 'text-text-primary'}`}>{item.value || '---'}</p>
+                        </div>
+                      ))}
+                   </div>
+                   <div className="border-l border-border pl-4 space-y-4">
+                      <span className="text-xs text-text-muted">Purchase Order</span>
+                      {[
+                        { label: 'PO Vendor', value: detailedInvoice?.matchedPO?.vendor },
+                        { label: 'PO Number', value: detailedInvoice?.matchedPO?.poNumber }
+                      ].map((item, idx) => (
+                        <div key={idx}>
+                          <p className="text-xs text-text-muted mb-0.5">{item.label}</p>
+                          <p className={`text-sm font-medium truncate ${item.color || 'text-text-primary'}`}>{item.value || '---'}</p>
+                        </div>
+                      ))}
+                   </div>
       setDocType('text');
     }
   } catch (err: any) {
