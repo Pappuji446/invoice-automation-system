@@ -1,5 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { X, Save, Loader2, Download, FileText, ExternalLink, Copy, Check, ChevronDown, ChevronRight, Activity } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'lcide-react';
 import { Badge } from './Badge';
 import { getInvoiceDetail } from '../api';
 import { useAuth } from '../context/AuthContext';
@@ -21,18 +20,18 @@ const getBaseUrl = (): string => {
 
 export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSave }) => {
   const [detailedInvoice, setDetailedInvoice] = useState<any>(null);
-  const [loading, setLoading] = useState(true)(true);
+  const [loading, setLoading] = useState(true);
   const [edits, setEdits] = useState({
     invoiceNumber: invoice.invoiceNumber || '',
     vendor: invoice.vendor || '',
     amount: invoice.amount || '',
     poNumber: invoice.poNumber || ''
   });
-  const [previewMode, setPreviewMode] = useState<'invoice' | 'po' | 'html' | 'text'>>();
+  const [previewMode, setPreviewMode] = useState<'invoice' | 'po' | 'html' | 'text'>();
   const [renderKey, setRenderKey] = useState(0);
 
   const [docBlobUrl, setDocBlobUrl] = useState<string | null>(null);
-  const [docType, setDocType] = useState<'pdf' | 'image' | "text' | null>(null);
+  const [docType, setDocType] = useState<'pdf' | 'image' | 'html' | 'text' | null>(null);
   const [docHtmlContent, setDocHtmlContent] = useState<string>('');
   const [docTextContent, setDocTextContent] = useState<string>('');
   const [previewLoading, setPreviewLoading] = useState(false);
