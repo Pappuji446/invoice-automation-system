@@ -26,6 +26,7 @@
     "@supabase/supabase-js": "^2.105.1",
     "bcryptjs": "^3.0.3",
     "bullmq": "^5.72.0",
+    "concurrently": "^9.2.1",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "crypto-js": "^4.2.0",

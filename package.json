@@ -6,6 +6,7 @@
     "frontend"
   ],
   "scripts": {
+    "start:all": "concurrently \"node dist/index.js\" \"npm run worker\"",
     "dev:backend": "npm run dev --workspace=backend",
     "dev:frontend": "npm run dev --workspace=frontend",
     "build:backend": "npm run build --workspace=backend",
