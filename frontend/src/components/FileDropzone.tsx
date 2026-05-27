@@ -75,8 +75,8 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({ onUploadSuccess }) =
       onClick={() => fileInputRef.current?.click()}
       className={`
         relative overflow-hidden group cursor-pointer
-        border-2 border-dashed rounded-xl p-8 transition-all duration-300
-        flex flex-col items-center justify-center gap-4 text-center
+        border-2 border-dashed rounded-xl p-5 transition-all duration-300
+        flex flex-col items-center justify-center gap-2.5 text-center
         ${isDragging ? 'border-green bg-green/5 scale-[1.01]' : 'border-border bg-bg/50 hover:border-textSecondary'}
         ${uploading ? 'pointer-events-none opacity-80' : ''}
       `}

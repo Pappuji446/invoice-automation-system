@@ -149,6 +149,14 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
   useEffect(() => {
     let active = true;
     let prevBlob: string | null = null;
+    let prevIsObjectUrl = false;
+
+    const blobToDataUrl = (b: Blob) => new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Failed to read blob'));
+      reader.onloadend = () => resolve(reader.result as string);
+      reader.readAsDataURL(b);
+    });
 
     const buildOriginalUrl = () => {
       let url = previewMode === 'invoice'
@@ -180,10 +188,30 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
           if (!res.ok) throw new Error(`Preview fetch failed: ${res.status}`);
           const blob = await res.blob();
           if (!active) return;
-          const blobUrl = URL.createObjectURL(blob);
-          if (prevBlob) URL.revokeObjectURL(prevBlob);
-          prevBlob = blobUrl;
-          setPreviewSrc(blobUrl);
+
+          // Prefer data URLs for PDFs to avoid browser forcing downloads for some responses.
+          // Use object URLs for images to avoid large memory usage from base64.
+          const mime = blob.type || '';
+          if (mime === 'application/pdf') {
+            const dataUrl = await blobToDataUrl(blob);
+            if (prevBlob && prevIsObjectUrl) URL.revokeObjectURL(prevBlob);
+            prevBlob = dataUrl;
+            prevIsObjectUrl = false;
+            setPreviewSrc(dataUrl);
+          } else if (mime.startsWith('image/')) {
+            const blobUrl = URL.createObjectURL(blob);
+            if (prevBlob && prevIsObjectUrl) URL.revokeObjectURL(prevBlob);
+            prevBlob = blobUrl;
+            prevIsObjectUrl = true;
+            setPreviewSrc(blobUrl);
+          } else {
+            // Fallback to object URL for other types
+            const blobUrl = URL.createObjectURL(blob);
+            if (prevBlob && prevIsObjectUrl) URL.revokeObjectURL(prevBlob);
+            prevBlob = blobUrl;
+            prevIsObjectUrl = true;
+            setPreviewSrc(blobUrl);
+          }
         } else {
           console.warn('No auth token available for preview; skipping inline render');
           setPreviewSrc(null);
@@ -198,7 +226,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
 
     return () => {
       active = false;
-      if (prevBlob) {
+      if (prevBlob && prevIsObjectUrl) {
         URL.revokeObjectURL(prevBlob);
         prevBlob = null;
       }
@@ -224,20 +252,9 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
           </div>
         </div>
         <div className="flex items-center gap-3">
-          {detailedInvoice?.previewUrl && (
-             <a 
-               href={(() => {
-                 const url = detailedInvoice.previewUrl;
-                 if (url.startsWith('/api/')) {
-                   const separator = url.includes('?') ? '&' : '?';
-                   const baseUrl = import.meta.env.VITE_API_URL || 
-                     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
-                       ? 'http://localhost:3001' 
-                       : '');
-                    return `${baseUrl}${url}${separator}token=${encodeURIComponent(safeToken)}`;
-                 }
-                 return url;
-               })()}
+          { detailedInvoice?.previewUrl && (
+                       <a 
+                         href={detailedInvoice.previewUrl}
                target="_blank" 
                rel="noopener noreferrer"
                className="infra-btn-secondary !p-2"
@@ -488,6 +505,8 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
                     <Download size={14} />
                   </a>
                </div>
+
+
                {!accessToken ? (
                  <div className="flex-1 flex items-center justify-center text-text-muted text-xs font-medium text-text-secondary">
                     Authenticating...

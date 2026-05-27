@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { POTable } from './components/POTable';
 import { POSourceConfig } from './components/POSourceConfig';
-import { getInvoices, uploadInvoice, updateInvoiceData, approveInvoice, deleteInvoicesBulk, deleteInvoicesSelective, getPOs, loadDemoDataset, getMetrics } from './api';
+import { getInvoices, updateInvoiceData, approveInvoice, deleteInvoicesBulk, deleteInvoicesSelective, getPOs, loadDemoDataset, getMetrics } from './api';
 import { useAuth } from './context/AuthContext';
 import { InvoiceTable } from './components/InvoiceTable';
 import { ReviewPanel } from './components/ReviewPanel';
@@ -43,6 +43,8 @@ export default function Dashboard() {
   const [deleting, setDeleting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [systemMetrics, setSystemMetrics] = useState<any>(null);
+  const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const isDev = import.meta.env.DEV;
 
   const fetchSystemMetrics = useCallback(async () => {
     try {
@@ -111,14 +113,6 @@ export default function Dashboard() {
     );
   };
 
-  const handleToggleSelectAll = () => {
-    if (selectedIds.length === displayedInvoices.length) {
-      setSelectedIds([]);
-    } else {
-      setSelectedIds(displayedInvoices.map(i => i.id));
-    }
-  };
-
   const handleDeleteSelected = async () => {
     if (selectedIds.length === 0) return;
     if (!window.confirm(`Are you sure you want to delete ${selectedIds.length} selected invoices?`)) return;
@@ -133,21 +127,6 @@ export default function Dashboard() {
       alert(err.response?.data?.error || "Selective delete failed");
     } finally {
       setDeleting(false);
-    }
-  };
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files) return;
-    setUploading(true);
-    const formData = new FormData();
-    formData.append('file', e.target.files[0]);
-    try {
-      await uploadInvoice(formData);
-      fetchInvoices();
-    } catch (err: any) {
-      alert(err.response?.data?.error || "Upload failed");
-    } finally {
-      setUploading(false);
     }
   };
 
@@ -287,79 +266,34 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <div className="px-6 py-3 bg-bg-secondary border-b border-border flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-1 p-0.5 bg-bg border border-border rounded">
-           {[
-             { id: 'invoices', label: 'Invoices' },
-             { id: 'pos', label: 'Purchase Orders' },
-             { id: 'sources', label: 'Connectors' },
-             { id: 'health', label: 'Health' }
-           ].map((tab) => (
-             <button 
-              key={tab.id}
-              onClick={() => setActiveView(tab.id as any)}
-              className={`px-4 py-1.5 text-label rounded transition-all ${activeView === tab.id ? 'bg-text-primary text-bg shadow-sm' : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`}
-             >
-               {tab.label}
-             </button>
-           ))}
-        </div>
-
-        <div className="flex items-center gap-4">
-          {activeView === 'invoices' && (
-            <div className="flex items-center gap-2">
-              <button 
-                onClick={handleDeleteAll}
-                disabled={deleting}
-                className="infra-btn-secondary flex items-center gap-2 cursor-pointer shadow-sm text-label text-error/60 hover:text-error hover:bg-error/5"
-                title="Wipe all invoice data"
-              >
-                {deleting ? <Loader2 className="animate-spin" size={14} /> : <Trash2 size={14} />}
-                <span>Clear All</span>
-              </button>
-              <button 
-                onClick={handleLoadDemo} 
-                disabled={uploading}
-                className="infra-btn-secondary flex items-center gap-2 cursor-pointer shadow-sm text-label"
-              >
-                {uploading ? <Loader2 className="animate-spin" size={14} /> : <FileText size={14} />}
-                <span>Load Demo Data</span>
-              </button>
-              <label className="infra-btn-primary flex items-center gap-2 cursor-pointer shadow-sm text-label">
-                {uploading ? <Loader2 className="animate-spin" size={14} /> : <Upload size={14} />}
-                <span>Upload Invoice</span>
-                <input type="file" onChange={handleFileUpload} accept=".pdf,.jpeg,.png,.docx" disabled={uploading} hidden />
-              </label>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {activeView === 'invoices' && (
-        <div className="px-6 pt-4 bg-bg-secondary border-b border-border">
-           <FileDropzone onUploadSuccess={fetchInvoices} />
-        </div>
-      )}
-
       {/* DASHBOARD SHELL */}
-      <main className="layout-main flex flex-col overflow-hidden">
+      <main className="layout-main flex flex-col overflow-hidden !px-3 !py-3 lg:!px-4 lg:!py-4">
         
         {/* TOP SUMMARY BAR */}
-        <div className="grid-stack grid-2 lg:grid-5 mb-6">
-          <StatCard label="Total" value={stats.total} icon={<FileText size={16} className="text-text-secondary" />} />
-          <StatCard label="Valid" value={stats.valid} icon={<CheckCircle size={16} className="text-success" />} />
-          <StatCard label="Needs Review" value={stats.review} icon={<AlertCircle size={16} className="text-warning" />} />
-          <StatCard label="Auto Rate" value={`${stats.automationRate}%`} icon={<Sparkles size={16} className="text-warning" />} />
-          <StatCard label="Processing" value={stats.pending} icon={<Loader2 size={16} className={`text-text-secondary ${stats.pending > 0 ? 'animate-spin' : ''}`} />} />
+        <div className="mb-2">
+          <div className="flex flex-wrap lg:flex-nowrap items-stretch gap-1.5">
+            <div className="min-w-[140px] flex-1">
+              <StatCard compact label="Total" value={stats.total} icon={<FileText size={12} className="text-text-secondary" />} />
+            </div>
+            <div className="min-w-[140px] flex-1">
+              <StatCard compact label="Valid" value={stats.valid} icon={<CheckCircle size={12} className="text-success" />} />
+            </div>
+            <div className="min-w-[160px] flex-1">
+              <StatCard compact label="Needs Review" value={stats.review} icon={<AlertCircle size={12} className="text-warning" />} />
+            </div>
+            <div className="min-w-[150px] flex-1">
+              <StatCard compact label="Processing" value={stats.pending} icon={<Loader2 size={12} className={`text-text-secondary ${stats.pending > 0 ? 'animate-spin' : ''}`} />} />
+            </div>
+            {isDev && (
+              <div className="min-w-[140px] flex-1">
+                <StatCard compact label="Auto Rate" value={`${stats.automationRate}%`} icon={<Sparkles size={12} className="text-warning" />} />
+              </div>
+            )}
+          </div>
         </div>
 
         {/* INTERACTION LAYER */}
-        <div className="flex-1 flex flex-col overflow-hidden bg-surface border border-border rounded-lg shadow-sm">
-          {activeView === 'health' && (
-            <div className="flex-1 overflow-auto bg-bg">
-              <OperationalDashboard />
-            </div>
-          )}
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-surface border border-border rounded-lg shadow-sm">
           {activeView === 'invoices' && (
             <FilterBar 
               activeFilter={activeFilter} 
@@ -367,9 +301,63 @@ export default function Dashboard() {
               counts={stats}
             />
           )}
+          <div className="px-3 py-1.5 bg-bg-secondary border-b border-border flex items-center justify-between shrink-0 gap-3">
+            <div className="flex items-center gap-1 p-0.5 bg-bg border border-border rounded">
+               {[
+                 { id: 'invoices', label: 'Invoices' },
+                 { id: 'pos', label: 'Purchase Orders' },
+                 { id: 'sources', label: 'Connectors' },
+                 { id: 'health', label: 'Health' }
+               ].map((tab) => (
+                 <button 
+                  key={tab.id}
+                  onClick={() => setActiveView(tab.id as any)}
+                  className={`px-3 py-1 text-label rounded transition-all ${activeView === tab.id ? 'bg-text-primary text-bg shadow-sm' : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'}`}
+                 >
+                   {tab.label}
+                 </button>
+               ))}
+            </div>
+          </div>
+
+          {activeView === 'invoices' && (
+            <div className="px-3 py-1.5 bg-bg-secondary border-b border-border shrink-0">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setUploadModalOpen(true)}
+                  className="infra-btn-primary flex items-center gap-2 cursor-pointer shadow-sm text-label"
+                >
+                  <Upload size={14} />
+                  <span>Upload Invoice</span>
+                </button>
+                <button
+                  onClick={handleLoadDemo} 
+                  disabled={uploading}
+                  className="infra-btn-secondary flex items-center gap-2 cursor-pointer shadow-sm text-label"
+                >
+                  {uploading ? <Loader2 className="animate-spin" size={14} /> : <FileText size={14} />}
+                  <span>Load Demo Data</span>
+                </button>
+                <button 
+                  onClick={handleDeleteAll}
+                  disabled={deleting}
+                  className="infra-btn-secondary flex items-center gap-2 cursor-pointer shadow-sm text-label text-error/60 hover:text-error hover:bg-error/5"
+                  title="Wipe all invoice data"
+                >
+                  {deleting ? <Loader2 className="animate-spin" size={14} /> : <Trash2 size={14} />}
+                  <span>Clear All</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* MAIN GRID + PERSISTENT PANEL */}
-          <div className="flex flex-1 overflow-hidden relative">
+          <div className="flex flex-1 min-h-0 overflow-hidden relative">
+            {activeView === 'health' && (
+              <div className="flex-1 overflow-auto bg-bg">
+                <OperationalDashboard />
+              </div>
+            )}
             {activeView === 'invoices' && selectedIds.length > 0 && (
               <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-4 px-6 py-3 bg-surface border border-border-strong shadow-xl rounded animate-in fade-in duration-200">
                  <div className="flex items-center gap-2 pr-4 border-r border-border">
@@ -403,7 +391,6 @@ export default function Dashboard() {
                  selectedInvoiceId={selectedInvoice?.id}
                  selectedIds={selectedIds}
                  onToggleSelect={handleToggleSelect}
-                 onToggleSelectAll={handleToggleSelectAll}
               />
             ) : activeView === 'pos' ? (
               <POTable pos={pos} loading={poLoading} />
@@ -425,6 +412,24 @@ export default function Dashboard() {
           </div>
         </div>
       </main>
+      {uploadModalOpen && activeView === 'invoices' && (
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-2xl bg-surface border border-border rounded-xl shadow-2xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-text-primary">Upload Invoice</h3>
+              <button
+                onClick={() => setUploadModalOpen(false)}
+                className="text-text-secondary hover:text-text-primary text-xs font-semibold"
+              >
+                Close
+              </button>
+            </div>
+            <div className="p-4 bg-bg-secondary">
+              <FileDropzone onUploadSuccess={() => { fetchInvoices(); setUploadModalOpen(false); }} />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

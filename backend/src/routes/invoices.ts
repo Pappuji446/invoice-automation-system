@@ -604,13 +604,17 @@ router.get("/:id/render", async (req: any, res) => {
       type: ext.toUpperCase() 
     }, "Document render lifecycle complete");
 
-    // BRANCH: PDF
-    if (ext === '.pdf') {
-      res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("X-Content-Type-Options", "nosniff");
-      res.removeHeader("Content-Disposition");
-      return res.send(buffer);
-    }
+// BRANCH: PDF
+if (ext === '.pdf') {
+  res.removeHeader("Content-Disposition");
+
+  res.setHeader("Content-Disposition", "inline");
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Cache-Control", "no-store");
+
+  return res.end(buffer);
+}
 
     // BRANCH: Images
     const imageMime = ext === '.png' ? 'image/png' : (ext === '.jpg' || ext === '.jpeg') ? 'image/jpeg' : null;
