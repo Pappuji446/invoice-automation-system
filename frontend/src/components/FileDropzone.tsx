@@ -77,7 +77,7 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({ onUploadSuccess }) =
         relative overflow-hidden group cursor-pointer
         border-2 border-dashed rounded-xl p-5 transition-all duration-300
         flex flex-col items-center justify-center gap-2.5 text-center
-        ${isDragging ? 'border-green bg-green/5 scale-[1.01]' : 'border-border bg-bg/50 hover:border-textSecondary'}
+        ${isDragging ? 'border-green bg-green/5 scale-[1.01]' : 'border-border bg-bg/50 hover:border-text-secondary'}
         ${uploading ? 'pointer-events-none opacity-80' : ''}
       `}
     >
@@ -92,21 +92,21 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({ onUploadSuccess }) =
       {uploading ? (
         <div className="flex flex-col items-center gap-3 animate-in fade-in zoom-in duration-300">
           <div className="relative">
-             <Loader2 className="animate-spin text-textPrimary" size={48} />
+             <Loader2 className="animate-spin text-text-primary" size={48} />
              <div className="absolute inset-0 flex items-center justify-center">
                 <div className="w-2 h-2 bg-green rounded-full animate-ping" />
              </div>
           </div>
-          <p className="text-sm font-bold text-textPrimary">Uploading Document...</p>
-          <p className="text-[10px] text-textSecondary uppercase tracking-widest">Enqueuing for OCR extraction</p>
+          <p className="text-sm font-bold text-text-primary">Uploading Document...</p>
+          <p className="text-[10px] text-text-secondary uppercase tracking-widest">Enqueuing for OCR extraction</p>
         </div>
       ) : status === 'success' ? (
         <div className="flex flex-col items-center gap-3 animate-in fade-in zoom-in duration-300">
           <div className="p-4 bg-green/10 rounded-full">
             <CheckCircle2 className="text-green" size={40} />
           </div>
-          <p className="text-sm font-bold text-textPrimary">Upload Successful!</p>
-          <p className="text-[10px] text-textSecondary">Invoice added to processing queue.</p>
+          <p className="text-sm font-bold text-text-primary">Upload Successful!</p>
+          <p className="text-[10px] text-text-secondary">Invoice added to processing queue.</p>
         </div>
       ) : status === 'error' ? (
         <div className="flex flex-col items-center gap-3 animate-in fade-in zoom-in duration-300">
@@ -116,7 +116,7 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({ onUploadSuccess }) =
           <p className="text-sm font-bold text-red">{errorMsg}</p>
           <button 
             onClick={(e) => { e.stopPropagation(); setStatus('idle'); }}
-            className="text-[10px] font-bold text-textSecondary hover:text-textPrimary underline underline-offset-4"
+            className="text-[10px] font-bold text-text-secondary hover:text-text-primary underline underline-offset-4"
           >
             Try Again
           </button>
@@ -127,17 +127,17 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({ onUploadSuccess }) =
             p-5 rounded-2xl bg-surface border border-border shadow-sm transition-transform duration-500
             ${isDragging ? 'scale-110 rotate-3' : 'group-hover:-translate-y-1'}
           `}>
-            {isDragging ? <Upload className="text-green animate-bounce" size={32} /> : <FileText className="text-textSecondary" size={32} />}
+            {isDragging ? <Upload className="text-green animate-bounce" size={32} /> : <FileText className="text-text-secondary" size={32} />}
           </div>
           <div className="space-y-1">
-            <p className="text-sm font-bold text-textPrimary">
+            <p className="text-sm font-bold text-text-primary">
               {isDragging ? 'Drop to Upload' : 'Drag & Drop Invoice'}
             </p>
-            <p className="text-xs text-textSecondary">
-              or <span className="text-textPrimary font-bold">click to browse</span> files
+            <p className="text-xs text-text-secondary">
+              or <span className="text-text-primary font-bold">click to browse</span> files
             </p>
           </div>
-          <p className="text-[10px] text-textSecondary/50 uppercase font-medium tracking-tighter">
+          <p className="text-[10px] text-text-secondary/50 uppercase font-medium tracking-tighter">
             Supported: PDF, JPEG, PNG, DOCX (Max 10MB)
           </p>
         </>

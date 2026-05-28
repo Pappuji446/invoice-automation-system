@@ -77,12 +77,20 @@
 
 .layout-header {
   grid-area: header;
-  height: var(--space-16);
+  min-height: var(--space-16);
   border-bottom: 1px solid var(--border-medium);
   background-color: var(--bg-primary);
   position: sticky;
   top: 0;
   z-index: var(--z-sticky);
+}
+
+@media (max-width: 767px) {
+  .layout-header {
+    min-height: 3.5rem;
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+  }
 }
 
 .layout-main {

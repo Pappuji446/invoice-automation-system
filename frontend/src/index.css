@@ -27,6 +27,18 @@
 }
 
 @layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html, body, #root {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
   body {
     background-color: var(--bg-primary);
     color: var(--text-primary);
@@ -41,11 +53,11 @@
 
 @layer components {
   .infra-btn-primary {
-    @apply px-4 py-2 bg-text-primary text-bg font-medium text-xs rounded tracking-wide transition-all hover:opacity-85 active:scale-[0.98];
+    @apply px-3 sm:px-4 py-2 bg-text-primary text-bg font-medium text-xs rounded tracking-wide transition-all hover:opacity-85 active:scale-[0.98] min-h-9;
   }
 
   .infra-btn-secondary {
-    @apply px-4 py-2 bg-surface border border-border text-text-primary font-medium text-xs rounded tracking-wide transition-all hover:bg-surface-hover hover:border-border-strong active:scale-[0.98];
+    @apply px-3 sm:px-4 py-2 bg-surface border border-border text-text-primary font-medium text-xs rounded tracking-wide transition-all hover:bg-surface-hover hover:border-border-strong active:scale-[0.98] min-h-9;
   }
 
   .status-badge {

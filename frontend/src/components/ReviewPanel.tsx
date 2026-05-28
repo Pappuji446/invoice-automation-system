@@ -231,15 +231,15 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
   }, [previewMode, invoice.id, renderKey, detailedInvoice?.previewUrl, detailedInvoice?.poPreviewUrl, edits.poNumber, safeToken]);
 
   return (
-    <div className="fixed inset-0 lg:relative lg:inset-auto z-40 flex flex-col w-full max-w-full lg:max-w-[850px] h-full bg-surface border-l border-border animate-in slide-in-from-right duration-200">
+    <div className="fixed inset-0 lg:relative lg:inset-auto z-40 flex flex-col w-full max-w-full lg:max-w-[850px] h-full bg-surface lg:border-l border-border animate-in slide-in-from-right duration-200">
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-bg/30">
-        <div className="flex items-center gap-4">
+      <div className="flex items-center justify-between px-3 sm:px-5 py-3 sm:py-4 border-b border-border bg-bg/30 gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <div className="flex flex-col">
             <span className="text-label">Invoice Review</span>
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-medium text-text-primary uppercase tracking-tight">Invoice Verification</h2>
-              <div className="px-1.5 py-0.5 bg-bg border border-border rounded text-[9px] font-mono text-text-muted flex items-center gap-1.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="text-xs sm:text-sm font-medium text-text-primary uppercase tracking-tight truncate">Invoice Verification</h2>
+              <div className="hidden sm:flex px-1.5 py-0.5 bg-bg border border-border rounded text-[9px] font-mono text-text-muted items-center gap-1.5">
                 {invoice.id.split('-')[0]}
                 <button onClick={copyId} className="hover:text-text-primary transition-colors">
                   {copied ? <Check size={10} className="text-success" /> : <Copy size={10} />}
@@ -268,8 +268,8 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
 
       <div className="flex flex-1 overflow-hidden h-full">
         {/* LEFT: DETAIL VIEW & FORM (45%) */}
-        <div className="w-full lg:w-[400px] flex flex-col border-r border-border overflow-y-auto scrollbar-hide bg-bg/10">
-          <div className="p-5 space-y-6">
+        <div className="w-full lg:w-[400px] xl:w-[440px] flex flex-col lg:border-r border-border overflow-y-auto scrollbar-hide bg-bg/10">
+          <div className="p-3 sm:p-5 space-y-5 sm:space-y-6">
             
             {/* COMPARISON ENGINE */}
             <div className="infra-card overflow-hidden">
@@ -282,7 +282,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
               </div>
               
               <div className="p-4 space-y-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                    <div className="space-y-4">
                       <span className="text-xs text-text-muted">Invoice Data</span>
                       {[
@@ -300,7 +300,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
                       ))}
                    </div>
 
-                   <div className="border-l border-border pl-4 space-y-4">
+                   <div className="sm:border-l border-border sm:pl-4 space-y-4">
                       <span className="text-xs text-text-muted">Purchase Order</span>
                       {[
                         { label: 'PO Vendor', value: detailedInvoice?.matchedPO?.vendor },
@@ -415,7 +415,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
             {/* MANUAL ADJUSTMENT */}
             <div className="space-y-4 pt-2">
                <h3 className="text-xs text-text-muted">Edit Fields</h3>
-               <div className="grid grid-cols-2 gap-3">
+               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                  {['invoiceNumber', 'vendor', 'amount', 'poNumber'].map((field) => (
                    <div key={field} className="space-y-1.5">
                      <label className="text-xs text-text-muted">
@@ -434,11 +434,11 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
           </div>
 
           {/* Action Footer */}
-          <div className="mt-auto p-5 border-t border-border bg-bg/50 space-y-3">
-            <div className="flex gap-3">
+          <div className="mt-auto p-3 sm:p-5 border-t border-border bg-bg/50 space-y-3 sticky bottom-0">
+            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
               <button 
                 onClick={handleSave}
-                className="infra-btn-secondary flex-1 flex items-center justify-center gap-2 h-10 text-sm font-medium"
+                className="infra-btn-secondary flex-1 flex items-center justify-center gap-2 h-11 text-sm font-medium"
                 title="Save changes without final approval (Alt+S)"
               >
                 <Save size={14} />
@@ -446,7 +446,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
               </button>
               <button 
                 onClick={handleApprove}
-                className="infra-btn-primary flex-[1.5] flex items-center justify-center gap-2 h-10 text-sm font-medium"
+                className="infra-btn-primary flex-[1.5] flex items-center justify-center gap-2 h-11 text-sm font-medium"
                 title="Finalize and move to ERP (Alt+A)"
               >
                 <Check size={14} />
@@ -460,7 +460,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
         </div>
 
         {/* RIGHT: PREVIEW (60%) */}
-        <div className="hidden lg:flex lg:flex-1 flex-col bg-bg relative">
+        <div className="hidden lg:flex lg:flex-1 flex-col bg-bg relative min-w-0">
           {/* Document Switcher */}
           {(detailedInvoice?.poPreviewUrl || edits.poNumber) && (
             <div className="absolute top-4 left-4 z-20 flex bg-surface border border-border rounded p-0.5 shadow-sm">

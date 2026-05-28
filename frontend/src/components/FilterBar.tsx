@@ -26,12 +26,12 @@ export const FilterBar: React.FC<FilterBarProps> = ({ activeFilter, onFilterChan
   return (
     <div className="flex flex-col border-b border-border bg-surface shrink-0">
       {/* Main Category Row */}
-      <div className="flex items-center gap-1 px-4 py-2 overflow-x-auto scrollbar-hide">
+      <div className="flex items-center gap-1 px-2 sm:px-4 py-2 overflow-x-auto scrollbar-hide">
         {mainFilters.map((f) => (
           <button
             key={f.id}
             onClick={() => onFilterChange(f.id)}
-            className={`px-4 py-1.5 rounded-full text-[10px] font-medium uppercase tracking-wide transition-all whitespace-nowrap flex items-center gap-2 ${
+            className={`px-3 sm:px-4 py-1.5 rounded-full text-[10px] font-medium uppercase tracking-wide transition-all whitespace-nowrap flex items-center gap-2 ${
               activeFilter === f.id || (f.id === 'review' && isReviewActive)
                 ? "bg-text-primary text-bg shadow-sm"
                 : "text-text-secondary hover:text-text-primary hover:bg-bg/50"
@@ -49,12 +49,12 @@ export const FilterBar: React.FC<FilterBarProps> = ({ activeFilter, onFilterChan
 
       {/* Contextual Sub-Triage Row */}
       {isReviewActive && (
-        <div className="flex items-center gap-4 px-6 py-2 bg-bg/30 border-t border-border/50 animate-in slide-in-from-top-1 duration-200">
-          <div className="flex items-center gap-2 text-[10px] font-medium text-text-muted uppercase tracking-widest">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 px-3 sm:px-6 py-2 bg-bg/30 border-t border-border/50 animate-in slide-in-from-top-1 duration-200">
+          <div className="flex items-center gap-2 text-[10px] font-medium text-text-muted uppercase tracking-widest shrink-0">
             <ChevronRight size={12} />
             Triage by
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
             {subFilters.map((f) => (
               <button
                 key={f.id}

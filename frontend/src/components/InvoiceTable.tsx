@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { InvoiceRow } from './InvoiceRow';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { Badge } from './Badge';
 
 interface InvoiceTableProps {
   invoices: any[];
@@ -38,6 +39,11 @@ export const InvoiceTable: React.FC<InvoiceTableProps> = ({
   );
 
   const isAllSelected = pagedInvoices.length > 0 && pagedInvoices.every(i => selectedIds.includes(i.id));
+  const formatCurrency = (amount: any) => {
+    const value = Number(amount);
+    if (!Number.isFinite(value)) return '---';
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
+  };
 
   const toggleSelectPage = () => {
     if (isAllSelected) {
@@ -52,9 +58,60 @@ export const InvoiceTable: React.FC<InvoiceTableProps> = ({
   };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col bg-surface border-r border-border">
-      <div className="flex-1 overflow-auto scrollbar-hide">
-        <table className="infra-table min-w-[800px]">
+    <div className="flex-1 min-h-0 flex flex-col bg-surface md:border-r md:border-border">
+      <div className="flex-1 min-h-0 overflow-auto scrollbar-hide">
+        <div className="md:hidden p-3 space-y-3">
+          {loading ? (
+            <div className="py-16 text-center">
+              <div className="flex flex-col items-center gap-3">
+                <Loader2 className="animate-spin text-text-muted" size={24} />
+                <span className="text-xs font-bold text-text-muted uppercase tracking-widest">Synchronizing Registry...</span>
+              </div>
+            </div>
+          ) : totalItems === 0 ? (
+            <div className="py-16 text-center text-xs font-medium text-text-muted italic">
+              No telemetry records found for current filters.
+            </div>
+          ) : (
+            pagedInvoices.map((invoice) => (
+              <article
+                key={invoice.id}
+                onClick={() => onSelectInvoice(invoice)}
+                className={`rounded-lg border border-border bg-bg p-3 space-y-3 ${selectedInvoiceId === invoice.id ? 'ring-1 ring-border-strong' : ''}`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-mono font-bold text-text-primary truncate">{invoice.invoiceNumber || '---'}</p>
+                    <p className="text-xs text-text-secondary truncate mt-0.5">{invoice.vendor || '---'}</p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(invoice.id)}
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={() => onToggleSelect(invoice.id)}
+                    className="mt-0.5 w-4 h-4 rounded border-border bg-bg text-brand focus:ring-0 cursor-pointer shrink-0"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-[11px]">
+                  <div>
+                    <p className="text-text-muted uppercase tracking-wide">Amount</p>
+                    <p className="font-semibold text-text-primary">{formatCurrency(invoice.amount)}</p>
+                  </div>
+                  <div>
+                    <p className="text-text-muted uppercase tracking-wide">PO</p>
+                    <p className="font-mono text-text-secondary truncate">{invoice.poNumber || '---'}</p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge type="status" value={invoice.status} />
+                  <span className="text-[11px] text-text-secondary line-clamp-1">{invoice.decisionReason || '---'}</span>
+                </div>
+              </article>
+            ))
+          )}
+        </div>
+
+        <table className="hidden md:table infra-table min-w-[860px] lg:min-w-[980px]">
           <thead className="sticky top-0 z-20">
             <tr>
               <th className="infra-th w-10">
