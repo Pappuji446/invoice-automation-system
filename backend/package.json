@@ -12,7 +12,7 @@
     "build": "prisma generate && tsc",
     "start": "node dist/index.js",
     "start:worker": "node dist/worker.js",
-    "worker": "ts-node src/worker.ts",
+    "worker": "node dist/worker.js",
     "certify": "node scripts/test_pipeline.js"
   },
   "keywords": [],
