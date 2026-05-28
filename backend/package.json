@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "start:all": "concurrently \"node dist/index.js\" \"npm run worker\"",
     "dev": "ts-node --transpile-only src/index.ts",
     "seed": "ts-node src/seed.ts",
     "generate": "prisma generate",
