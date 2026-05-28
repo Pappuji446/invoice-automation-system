@@ -36,6 +36,9 @@ interface InvoiceJobData {
   objectName: string;
   cid?: string;
 }
+interface POSyncJobData {
+  cid?: string;
+}
 
 const worker = new Worker(
   "invoice-queue",
@@ -416,11 +419,42 @@ const worker = new Worker(
   }
 );
 
+// Dedicated BullMQ worker for PO sync queue
+const poSyncWorker = new Worker(
+  "po-sync-queue",
+  async (job: Job) => {
+    const data = (job.data || {}) as POSyncJobData;
+    const cid = data.cid || crypto.randomUUID();
+    const { syncAllPOSources } = require("./services/poSync");
+
+    logger.info({ cid, stage: "po_sync_job_started", jobId: job.id, queue: "po-sync-queue" }, "PO sync job started");
+    try {
+      await syncAllPOSources();
+      logger.info({ cid, stage: "po_sync_job_completed", jobId: job.id, queue: "po-sync-queue" }, "PO sync job completed");
+    } catch (err: any) {
+      logger.error({ cid, stage: "po_sync_job_failed", jobId: job.id, queue: "po-sync-queue", error: err?.message || String(err) }, "PO sync job failed");
+      throw err;
+    }
+  },
+  {
+    connection,
+    concurrency: 1,
+    limiter: {
+      max: 2,
+      duration: 60_000,
+    }
+  }
+);
+
 worker.on("failed", (job: Job | undefined, err: any) => {
   logger.error({ stage: "job_failed", jobId: job?.id, error: err?.message || String(err) }, "Job failed");
 });
+poSyncWorker.on("failed", (job: Job | undefined, err: any) => {
+  logger.error({ stage: "po_sync_job_failed_event", jobId: job?.id, error: err?.message || String(err), queue: "po-sync-queue" }, "PO sync job failed");
+});
 
-logger.info({ workerId, concurrency: 15 }, "Worker initialized");
+logger.info({ workerId, concurrency: 15, queue: "invoice-queue" }, "Worker initialized");
+logger.info({ workerId, concurrency: 1, queue: "po-sync-queue" }, "PO sync worker initialized");
 
 // --- Startup Health Check ---
 async function checkHealth() {
@@ -506,6 +540,7 @@ async function shutdown(signal: string) {
   try {
     // 1. Stop taking new jobs and wait for active ones to finish
     await worker.close();
+    await poSyncWorker.close();
     logger.info("BullMQ worker closed.");
 
     // 2. Disconnect from DB

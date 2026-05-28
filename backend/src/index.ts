@@ -15,6 +15,7 @@ import { logger } from "./utils/logger";
 import { prisma } from "./prisma";
 
 const app = express();
+app.set("trust proxy", 1); // Trust first proxy for correct client IPs behind load balancers
 const port = process.env.PORT || 3001;
 
 // Security Middleware

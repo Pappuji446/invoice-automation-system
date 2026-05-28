@@ -1,6 +1,6 @@
-import { memo } from 'react';
+﻿import { memo } from 'react';
 import { Badge } from './Badge';
-import { Eye } from 'lucide-react';
+import { Eye, CheckCheck, AlertCircle, Bot, Code } from 'lucide-react';
 
 interface InvoiceRowProps {
   invoice: any;
@@ -74,10 +74,10 @@ export const InvoiceRow = memo(({ invoice, onSelect, isSelected, isSelectedForBu
           <Badge type="status" value={invoice.status} />
           {invoice.extractionSource && (
             <div className="group relative">
-               {invoice.extractionSource === 'HYBRID_CONSENSUS' && <span className="text-yellow-500" title="Full AI/Regex Consensus">âœ¨</span>}
-               {invoice.extractionSource === 'HYBRID_DISAGREE' && <span className="text-blue-500" title="Resolved Disagreement">ðŸŒ“</span>}
-               {invoice.extractionSource === 'GEMINI_ONLY' && <span className="text-purple-500" title="AI Semantic Extraction">ðŸ§ </span>}
-               {invoice.extractionSource === 'REGEX' && <span className="text-text-muted" title="Deterministic Regex">âš™ï¸</span>}
+                              {invoice.extractionSource === 'HYBRID_CONSENSUS' && <CheckCheck size={14} className="text-yellow-500" title="Full AI/Regex Consensus" />}
+               {invoice.extractionSource === 'HYBRID_DISAGREE' && <AlertCircle size={14} className="text-blue-500" title="Resolved Disagreement" />}
+               {invoice.extractionSource === 'GEMINI_ONLY' && <Bot size={14} className="text-purple-500" title="AI Semantic Extraction" />}
+               {invoice.extractionSource === 'REGEX' && <Code size={14} className="text-text-muted" title="Deterministic Regex" />}
             </div>
           )}
         </div>
@@ -95,4 +95,5 @@ export const InvoiceRow = memo(({ invoice, onSelect, isSelected, isSelectedForBu
     </tr>
   );
 });
+
 
