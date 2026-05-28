@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import axios from 'axios';
+import { API_BASE_URL } from '../api';
 
 interface User {
   id: string;
@@ -48,8 +49,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const logout = async () => {
     try {
-      const baseUrl = import.meta.env.VITE_API_URL || '';
-      await axios.post(`${baseUrl}/api/auth/logout`, {}, { withCredentials: true });
+      await axios.post(`${API_BASE_URL}/api/auth/logout`, {}, { withCredentials: true });
     } finally {
       setAccessToken(null);
       setUser(null);
@@ -58,8 +58,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const refresh = async (): Promise<boolean> => {
     try {
-      const baseUrl = import.meta.env.VITE_API_URL || '';
-      const response = await axios.post(`${baseUrl}/api/auth/refresh`, {}, { withCredentials: true });
+      const response = await axios.post(`${API_BASE_URL}/api/auth/refresh`, {}, { withCredentials: true });
       login(response.data.accessToken, response.data.user);
       return true;
     } catch (err) {

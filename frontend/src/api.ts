@@ -1,7 +1,20 @@
 import axios from 'axios';
 
+const normalizeBase = (url: string) => url.replace(/\/+$/, '');
+const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
+export const API_BASE_URL = normalizeBase(
+  import.meta.env.VITE_API_URL ||
+  (isLocalHost ? 'http://localhost:3001' : window.location.origin)
+);
+
+export const buildApiUrl = (path: string) => {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return `${API_BASE_URL}${normalizedPath}`;
+};
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/api` : '/api',
+  baseURL: buildApiUrl('/api'),
   withCredentials: true,
 });
 

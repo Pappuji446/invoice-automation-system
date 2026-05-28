@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Save, Loader2, Download, FileText, ExternalLink, Copy, Check, Cpu, Activity, RotateCw } from 'lucide-react';
 import { Badge } from './Badge';
-import { getInvoiceDetail, deletePurchaseOrder } from '../api';
+import { getInvoiceDetail, deletePurchaseOrder, buildApiUrl } from '../api';
 import { useAuth } from '../context/AuthContext';
 
 interface ReviewPanelProps {
@@ -165,11 +165,8 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
       if (!url) return null;
       if (url.startsWith('/api/')) {
         const separator = url.includes('?') ? '&' : '?';
-        const baseUrl = import.meta.env.VITE_API_URL ||
-          (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-            ? 'http://localhost:3001'
-            : '');
-        return `${baseUrl}${url}${separator}token=${encodeURIComponent(safeToken)}&v=${renderKey}`;
+        const absoluteUrl = buildApiUrl(url);
+        return `${absoluteUrl}${separator}token=${encodeURIComponent(safeToken)}&v=${renderKey}`;
       }
       return url;
     };
@@ -254,7 +251,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
         <div className="flex items-center gap-3">
           { detailedInvoice?.previewUrl && (
                        <a 
-                         href={detailedInvoice.previewUrl}
+                         href={detailedInvoice.previewUrl.startsWith('/api/') ? buildApiUrl(detailedInvoice.previewUrl) : detailedInvoice.previewUrl}
                target="_blank" 
                rel="noopener noreferrer"
                className="infra-btn-secondary !p-2"
@@ -498,7 +495,7 @@ export const ReviewPanel: React.FC<ReviewPanelProps> = ({ invoice, onClose, onSa
                     <RotateCw size={14} />
                   </button>
                   <a 
-                    href={`${import.meta.env.VITE_API_URL || ''}/api/invoices/${invoice.id}/download?token=${encodeURIComponent(safeToken)}`} 
+                    href={buildApiUrl(`/api/invoices/${invoice.id}/download?token=${encodeURIComponent(safeToken)}`)} 
                     download 
                     className="infra-btn-secondary !p-2"
                   >

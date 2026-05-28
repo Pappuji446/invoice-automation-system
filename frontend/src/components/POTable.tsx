@@ -1,5 +1,6 @@
 import React from 'react';
 import { ExternalLink, Eye } from 'lucide-react';
+import { buildApiUrl } from '../api';
 
 interface POTableProps {
   pos: any[];
@@ -39,7 +40,7 @@ export const POTable: React.FC<POTableProps> = ({ pos, loading }) => {
                   <div className="flex items-center justify-end gap-4">
                     {po.fileUrl && (
                       <a 
-                        href={`${import.meta.env.VITE_API_URL || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:3001' : '')}/api/po/${po.poNumber}/render`} 
+                        href={buildApiUrl(`/api/po/${po.poNumber}/render`)} 
                         target="_blank" 
                         rel="noreferrer"
                         className="flex items-center gap-1.5 text-xs font-medium text-text-secondary text-textSecondary hover:text-textPrimary transition-colors"
