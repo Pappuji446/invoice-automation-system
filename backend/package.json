@@ -13,7 +13,10 @@
     "start": "node dist/index.js",
     "start:worker": "node dist/worker.js",
     "worker": "node dist/worker.js",
-    "certify": "node scripts/test_pipeline.js"
+    "certify": "node scripts/test_pipeline.js",
+    "migrate:deploy": "prisma migrate deploy",
+    "start:render": "prisma migrate deploy && node dist/index.js",
+    "start:worker:render": "prisma migrate deploy && node dist/worker.js"
   },
   "keywords": [],
   "author": "",
