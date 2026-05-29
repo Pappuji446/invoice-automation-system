@@ -18,21 +18,24 @@ const app = express();
 app.set("trust proxy", 1); // Trust first proxy for correct client IPs behind load balancers
 const port = process.env.PORT || 3001;
 
-// Security Middleware
+// Security Middleware - Normalized to strip trailing slashes for strict CORS/CSP matches
+const rawFrontendUrl = process.env.FRONTEND_URL || "";
+const FRONTEND_URL = rawFrontendUrl.replace(/\/+$/, "");
+
 app.use(helmet({
   crossOriginResourcePolicy: false,
   crossOriginEmbedderPolicy: false,
   contentSecurityPolicy: {
     directives: {
       ...helmet.contentSecurityPolicy.getDefaultDirectives(),
-      "frame-ancestors": ["'self'", ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : [])],
+      "frame-ancestors": ["'self'", ...(FRONTEND_URL ? [FRONTEND_URL] : [])],
     },
   },
   frameguard: false, // Allow embedding in iframes
 }));
 app.use(cookieParser());
 app.use(cors({
-  origin: process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : true,
+  origin: FRONTEND_URL ? [FRONTEND_URL] : true,
   credentials: true
 }));
 app.use(express.json());

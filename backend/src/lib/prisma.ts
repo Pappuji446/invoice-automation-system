@@ -5,6 +5,19 @@ import "dotenv/config";
 
 const connectionString = process.env.DATABASE_URL;
 
+// Startup database connection log
+let dbHostname = "unknown";
+if (connectionString) {
+  try {
+    const parsed = new URL(connectionString);
+    dbHostname = parsed.hostname;
+  } catch (e) {
+    const match = connectionString.match(/@([^/:]+)/);
+    if (match) dbHostname = match[1];
+  }
+}
+console.log(`[Prisma] Connecting to database host: ${dbHostname}`);
+
 if (!connectionString) {
   console.error("DATABASE_URL is not defined in environment variables");
 }

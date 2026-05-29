@@ -13,19 +13,27 @@ const CACHE_DIR = path.join(process.cwd(), "cache");
 // Ensure cache directory exists
 fs.ensureDirSync(CACHE_DIR);
 
-if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-  throw new Error("Missing Supabase configuration. Ensure SUPABASE_URL and SUPABASE_ANON_KEY are set.");
-}
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let supabaseInstance: ReturnType<typeof createClient> | null = null;
+const getSupabaseClient = () => {
+  if (supabaseInstance) return supabaseInstance;
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_ANON_KEY;
+  if (!url || !key) {
+    throw new Error("Missing Supabase configuration. Ensure SUPABASE_URL and SUPABASE_ANON_KEY are set.");
+  }
+  supabaseInstance = createClient(url, key);
+  return supabaseInstance;
+};
 
 // Memory Cache for Rendered Buffers (Edge Cache)
 const renderCache = new Map<string, { buffer: Buffer; timestamp: number }>();
 const CACHE_TTL = 1000 * 60 * 30; // 30 Minutes
 
 export const initStorage = async () => {
+  const first20 = SUPABASE_URL ? SUPABASE_URL.substring(0, 20) : "undefined";
+  logger.info(`[Storage] Initializing storage: URL prefix = ${first20}, bucket = ${BUCKET_NAME}`);
   try {
-    const { data, error } = await supabase.storage.getBucket(BUCKET_NAME);
+    const { data, error } = await getSupabaseClient().storage.getBucket(BUCKET_NAME);
     if (error) {
       logger.error({ error: error.message }, "[Storage] Bucket check failed");
       throw new Error(`Storage bucket '${BUCKET_NAME}' inaccessible: ${error.message}`);
@@ -77,7 +85,7 @@ export const getObjectBuffer = async (objectName: string, cid: string = "system"
   while (attempts < maxAttempts) {
     const startTime = Date.now();
     try {
-      const { data, error } = await supabase.storage.from(BUCKET_NAME).download(cleanName);
+      const { data, error } = await getSupabaseClient().storage.from(BUCKET_NAME).download(cleanName);
       
       if (error || !data) throw error || new Error("No data returned");
 
@@ -126,7 +134,7 @@ export const uploadBuffer = async (buffer: Buffer, objectName: string, contentTy
 
   while (attempts < maxAttempts) {
     try {
-      const { data, error } = await supabase.storage
+      const { data, error } = await getSupabaseClient().storage
         .from(BUCKET_NAME)
         .upload(objectName, buffer, {
           contentType,
@@ -153,7 +161,7 @@ export const uploadBuffer = async (buffer: Buffer, objectName: string, contentTy
 
 export const getDownloadUrl = async (objectName: string) => {
   if (objectName.startsWith("http")) return objectName;
-  const { data: publicUrlData } = supabase.storage.from(BUCKET_NAME).getPublicUrl(objectName);
+  const { data: publicUrlData } = getSupabaseClient().storage.from(BUCKET_NAME).getPublicUrl(objectName);
   return publicUrlData.publicUrl;
 };
 
@@ -163,7 +171,7 @@ export const getPreviewUrl = async (objectName: string) => {
 
 export const deleteFromStorage = async (urlOrName: string) => {
   const cleanName = extractObjectName(urlOrName);
-  const { data, error } = await supabase.storage.from(BUCKET_NAME).remove([cleanName]);
+  const { data, error } = await getSupabaseClient().storage.from(BUCKET_NAME).remove([cleanName]);
   if (error) throw error;
   
   // Invalidate Cache
