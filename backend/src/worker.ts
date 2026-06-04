@@ -47,7 +47,6 @@ const worker = new Worker(
       const data = job.data as InvoiceJobData;
       const { invoiceId, cid: jobCid } = data;
       const cid = jobCid || crypto.randomUUID();
-      console.log("WORKER PICKED JOB:", job.id);
       logger.info({ cid, stage: "job_handler_invoked", invoiceId, jobId: job.id }, "Worker picked up job");
 
       // 1. Fetch initial invoice info
@@ -203,13 +202,8 @@ const worker = new Worker(
       const initialText = normalizedText;
 
       // 4.4 Mandatory Debug Logs
-      console.log("--- EXTRACTION DEBUG ---");
-      console.log(`[WORKER_TRACE][${cid}] INITIAL_TEXT_LENGTH:`, initialText.length);
-      console.log(`[WORKER_TRACE][${cid}] FULL_TEXT_CONTENT:\n${initialText}\n[END_TRACE]`);
-      console.log("RAW_SNIPPET:", rawText.slice(0, 200).replace(/\n/g, " "));
-      console.log("NORMALIZED_SNIPPET:", normalizedText.slice(0, 200).replace(/\n/g, " "));
-      console.log("------------------------");
-      
+      logger.debug({ cid, initialTextLength: initialText.length, rawSnippet: rawText.slice(0, 200), normalizedSnippet: normalizedText.slice(0, 200) }, "Extraction debug");
+
       logger.info({ cid, textLength: initialText.length }, "Text extraction finalized");
 
       // 4.1 Classification check (Deferred from API)
@@ -235,7 +229,7 @@ const worker = new Worker(
       // Run both extraction engines in parallel (GEMINI DISABLED FOR DEBUGGING)
       const [regexResult, geminiResult] = await Promise.all([
         performExtraction(initialText, buffer, primary.fileUrl, cid).catch((err: any) => {
-          console.warn("REGEX EXTRACTION FAILED:", err.message);
+          logger.warn({ cid, error: err.message }, "Regex extraction failed");
           return { 
             data: { invoiceNumber: null, amount: null, vendor: null, poNumber: null, invoiceDate: null, extractionScore: 0.1, debugTrace: [{ stage: "crash", error: err.message }] } as any, 
             source: "mock", ms: 0, text: ""
@@ -385,11 +379,6 @@ const worker = new Worker(
         needsReview,
         reason
       }, "Pipeline complete");
-      console.log("JOB COMPLETED:", job.id);
-
-    } catch (e: any) {
-      console.error("WORKER ERROR:", e);
-      console.error("WORKER FAILURE:", JSON.stringify(e, Object.getOwnPropertyNames(e), 2));
 
       try {
         const jobData = job.data as InvoiceJobData;
@@ -407,6 +396,25 @@ const worker = new Worker(
       }
 
       return;
+    } catch (err: any) {
+      logger.error({ error: err.message, stack: err.stack }, "Worker job failed");
+
+      try {
+        const jobData = job.data as InvoiceJobData;
+        const targetInvoiceId = jobData?.invoiceId || "unknown";
+        await prisma.invoice.update({
+          where: { id: targetInvoiceId },
+          data: {
+            status: "REVIEW",
+            needsReview: true,
+            errorMessage: "SAFE_FALLBACK"
+          }
+        });
+      } catch (dbErr: any) {
+        logger.error({ stage: "fallback_error", error: dbErr.message }, "Failed to update status after worker failure");
+      }
+
+      throw err;
     }
   },
   {
@@ -460,9 +468,9 @@ logger.info({ workerId, concurrency: 1, queue: "po-sync-queue" }, "PO sync worke
 async function checkHealth() {
   try {
     await withRetry(() => prisma.$connect(), 3, 1000, "Startup DB Check");
-    console.log("Prisma connected");
+    logger.info("Prisma connected");
   } catch (err: any) {
-    console.error("Prisma connection failed:", err.message);
+    logger.error({ error: err.message }, "Prisma connection failed");
   }
 }
 checkHealth();

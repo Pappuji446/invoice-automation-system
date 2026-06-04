@@ -8,6 +8,8 @@ router.post("/ensure", async (req: any, res) => {
   if (process.env.NODE_ENV === "production") {
     return res.status(403).json({ error: "FORBIDDEN", message: "Development endpoint disabled in production." });
   }
+  // Development-only: create or verify a tenant exists
+  // In production, tenants should be created via the registration flow or admin tool
   const { tenantId, name } = req.body;
 
   try {

@@ -6,7 +6,7 @@ import fs from "fs-extra";
 import path from "path";
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
 const BUCKET_NAME = process.env.STORAGE_BUCKET || "invoices";
 const CACHE_DIR = path.join(process.cwd(), "cache");
 
@@ -17,9 +17,9 @@ let supabaseInstance: ReturnType<typeof createClient> | null = null;
 const getSupabaseClient = () => {
   if (supabaseInstance) return supabaseInstance;
   const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_ANON_KEY;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
   if (!url || !key) {
-    throw new Error("Missing Supabase configuration. Ensure SUPABASE_URL and SUPABASE_ANON_KEY are set.");
+    throw new Error("Missing Supabase configuration. Ensure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_ANON_KEY) are set.");
   }
   supabaseInstance = createClient(url, key);
   return supabaseInstance;

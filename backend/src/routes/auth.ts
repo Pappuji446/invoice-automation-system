@@ -31,6 +31,9 @@ const REFRESH_COOKIE_OPTS = {
 };
 
 router.post("/register", async (req: Request, res: Response) => {
+  if (process.env.DISABLE_REGISTRATION === "true") {
+    return res.status(403).json({ error: "Registration is disabled" });
+  }
   const { email, password, name } = req.body;
 
   if (!email || !password || password.length < 8) {
@@ -122,40 +125,49 @@ router.post("/refresh", async (req: Request, res: Response) => {
   const hashedIncoming = hashToken(incomingToken);
 
   try {
-    const session = await prisma.session.findFirst({
-      where: { 
-        refreshToken: hashedIncoming,
-        expiresAt: { gt: new Date() }
-      },
-      include: { user: true }
+    // Use transaction to prevent race condition on concurrent refresh
+    const result = await prisma.$transaction(async (tx) => {
+      const session = await tx.session.findFirst({
+        where: { 
+          refreshToken: hashedIncoming,
+          expiresAt: { gt: new Date() }
+        },
+        include: { user: true }
+      });
+
+      if (!session) {
+        return null;
+      }
+
+      // Token Rotation: Old session dies
+      await tx.session.delete({ where: { id: session.id } });
+
+      // Create new session
+      const nextRefreshToken = generateRefreshToken();
+      const hashedNext = hashToken(nextRefreshToken);
+
+      await tx.session.create({
+        data: {
+          userId: session.userId,
+          refreshToken: hashedNext,
+          userAgent: req.headers["user-agent"],
+          ipAddress: req.ip,
+          expiresAt: new Date(Date.now() + REFRESH_COOKIE_OPTS.maxAge),
+        }
+      });
+
+      const accessToken = generateAccessToken(session.user);
+
+      return { nextRefreshToken, accessToken, user: session.user };
     });
 
-    if (!session) {
+    if (!result) {
       res.clearCookie("refreshToken", REFRESH_COOKIE_OPTS);
       return res.status(401).json({ error: "Invalid or expired session" });
     }
 
-    // Token Rotation: Old session dies
-    await prisma.session.delete({ where: { id: session.id } });
-
-    // Create new session
-    const nextRefreshToken = generateRefreshToken();
-    const hashedNext = hashToken(nextRefreshToken);
-
-    await prisma.session.create({
-      data: {
-        userId: session.userId,
-        refreshToken: hashedNext,
-        userAgent: req.headers["user-agent"],
-        ipAddress: req.ip,
-        expiresAt: new Date(Date.now() + REFRESH_COOKIE_OPTS.maxAge),
-      }
-    });
-
-    const accessToken = generateAccessToken(session.user);
-
-    res.cookie("refreshToken", nextRefreshToken, REFRESH_COOKIE_OPTS);
-    res.json({ accessToken, user: { id: session.user.id, email: session.user.email, tenantId: session.user.tenantId } });
+    res.cookie("refreshToken", result.nextRefreshToken, REFRESH_COOKIE_OPTS);
+    res.json({ accessToken: result.accessToken, user: { id: result.user.id, email: result.user.email, tenantId: result.user.tenantId } });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

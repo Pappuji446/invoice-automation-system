@@ -20,13 +20,21 @@ export const comparePassword = async (password: string, hash: string): Promise<b
   return await bcrypt.compare(password, hash);
 };
 
+const getAccessSecret = (): string => {
+  const secret = process.env.JWT_ACCESS_SECRET;
+  if (!secret) {
+    throw new Error("JWT_ACCESS_SECRET is not defined in environment variables");
+  }
+  return secret;
+};
+
 export const generateAccessToken = (user: User): string => {
   const payload: TokenPayload = {
     sub: user.id,
     tenantId: user.tenantId,
     role: "USER", // Default role
   };
-  return jwt.sign(payload, process.env.JWT_ACCESS_SECRET!, {
+  return jwt.sign(payload, getAccessSecret(), {
     expiresIn: ACCESS_TOKEN_EXPIRY,
   });
 };
@@ -40,5 +48,5 @@ export const hashToken = (token: string): string => {
 };
 
 export const verifyAccessToken = (token: string): TokenPayload => {
-  return jwt.verify(token, process.env.JWT_ACCESS_SECRET!) as TokenPayload;
+  return jwt.verify(token, getAccessSecret()) as TokenPayload;
 };

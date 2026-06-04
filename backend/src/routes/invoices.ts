@@ -297,7 +297,7 @@ router.post("/upload", authMiddleware, upload.single("file"), async (req: any, r
 });
 
 // QA bypass upload (Non-blocking - Disabled in production)
-router.post("/qa_upload_bypass", upload.single("file"), async (req: any, res) => {
+router.post("/qa_upload_bypass", authMiddleware, upload.single("file"), async (req: any, res) => {
   if (process.env.NODE_ENV === "production") {
     return res.status(403).json({ error: "FORBIDDEN", message: "Development endpoint disabled in production." });
   }
@@ -434,8 +434,7 @@ router.get("/:id", authMiddleware, async (req: any, res) => {
     // To ensure <iframe src={fileUrl} /> works perfectly without connection refusals,
     // we route ALL files (PDFs and DOCX) through our secure backend rendering proxy.
     const resolvedFileUrl = `/api/invoices/${invoice.id}/render?type=invoice`;
-    
-    console.log(`[DEBUG] Generated previewUrl for invoice ${invoice.id}:`, resolvedFileUrl);
+    logger.debug({ invoiceId: invoice.id, previewUrl: resolvedFileUrl }, "Generated previewUrl");
 
     let poPreviewUrl = null;
     let poDownloadUrl = null;
@@ -494,7 +493,7 @@ router.get("/:id", authMiddleware, async (req: any, res) => {
  * Prevents browser downloads for text/logs/errors
  */
 // 1. PREVIEW ENDPOINT (Safe Iframe Rendering)
-router.get("/:id/render", async (req: any, res) => {
+router.get("/:id/render", authMiddleware, async (req: any, res) => {
   const { type } = req.query; // 'invoice' or 'po'
   const cid = crypto.randomUUID();
   const requestStartTime = Date.now();
@@ -502,8 +501,8 @@ router.get("/:id/render", async (req: any, res) => {
   try {
     // Stage 1: DB Lookup
     const dbStartTime = Date.now();
-    const invoice = await prisma.invoice.findFirst({
-      where: { id: req.params.id }
+    const invoice = await prisma.invoice.findUnique({
+      where: { id_tenantId: { id: req.params.id, tenantId: req.tenantId } }
     });
     const dbLatency = Date.now() - dbStartTime;
 

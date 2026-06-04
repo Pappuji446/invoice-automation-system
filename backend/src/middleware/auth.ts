@@ -11,9 +11,9 @@ export interface AuthenticatedRequest extends Request {
 export const authMiddleware = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   // Internal bypass for automation/testing scripts
   const bypassSecret = req.headers["x-internal-bypass"];
-  const internalSecret = process.env.INTERNAL_BYPASS_SECRET || "internal-test-secret-123";
+  const internalSecret = process.env.INTERNAL_BYPASS_SECRET;
   
-  if (bypassSecret === internalSecret) {
+  if (internalSecret && bypassSecret === internalSecret) {
     req.tenantId = (req.headers["x-tenant-id"] as string) || "demo@brex";
     return next();
   }
