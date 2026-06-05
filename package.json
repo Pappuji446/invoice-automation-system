@@ -13,5 +13,8 @@
     "build:backend": "npm run build --workspace=backend",
     "build:frontend": "npm run build --workspace=frontend",
     "vercel-build": "cd backend && npx prisma generate && cd .. && npm run build:backend && npm run build:frontend"
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1"
   }
 }
