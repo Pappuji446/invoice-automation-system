@@ -12,12 +12,17 @@ const REQUIRED_ENV_VARS = [
   "DATABASE_URL",
   "JWT_ACCESS_SECRET",
   "SUPABASE_URL",
-  "SUPABASE_SERVICE_ROLE_KEY",
 ];
 
 const missingEnvVars = REQUIRED_ENV_VARS.filter((key) => !process.env[key]);
 if (missingEnvVars.length > 0) {
   console.error(`[FATAL] Missing required environment variables: ${missingEnvVars.join(", ")}`);
+  process.exit(1);
+}
+
+// Allow SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY
+if (!process.env.SUPABASE_SERVICE_ROLE_KEY && !process.env.SUPABASE_ANON_KEY) {
+  console.error(`[FATAL] Missing required environment variable: SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY`);
   process.exit(1);
 }
 
