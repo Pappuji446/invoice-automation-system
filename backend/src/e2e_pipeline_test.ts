@@ -13,6 +13,7 @@ import { prisma } from "./prisma";
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
+import jwt from "jsonwebtoken";
 
 const API_BASE = process.env.API_URL || `http://localhost:${process.env.PORT || 3001}`;
 const API_KEY = process.env.API_KEY || "test123";
@@ -51,7 +52,8 @@ async function savePDF(name: string, text: string): Promise<string> {
 // ─────────────────────────────────────────────────────
 // API HELPERS
 // ─────────────────────────────────────────────────────
-async function uploadFile(filePath: string, bypassClassification = true): Promise<any> {
+async function uploadFile(filePath: string, bypassClassification = true, authToken?: string): Promise<any> {
+  const axios = (await import("axios")).default;
   const FormData = (await import("form-data")).default;
   const form = new FormData();
   form.append("file", fs.createReadStream(filePath));
@@ -63,14 +65,22 @@ async function uploadFile(filePath: string, bypassClassification = true): Promis
   if (bypassClassification) {
     headers["x-bypass-classification"] = "true";
   }
+  if (authToken) {
+    headers["Authorization"] = `Bearer ${authToken}`;
+  }
 
-  const res = await fetch(`${API_BASE}/api/invoices/upload`, {
-    method: "POST",
-    headers,
-    body: form as any,
-  });
-
-  return { status: res.status, body: await res.json() };
+  try {
+    const res = await axios.post(`${API_BASE}/api/invoices/upload`, form, {
+      headers,
+      timeout: 30000,
+    });
+    return { status: res.status, body: res.data };
+  } catch (err: any) {
+    if (axios.isAxiosError(err)) {
+      return { status: err.response?.status || 500, body: err.response?.data || { error: err.message } };
+    }
+    return { status: 500, body: { error: err.message } };
+  }
 }
 
 async function pollInvoice(id: string, terminalStatuses = ["VALID", "ERROR", "DUPLICATE"]): Promise<any> {
@@ -84,6 +94,13 @@ async function pollInvoice(id: string, terminalStatuses = ["VALID", "ERROR", "DU
   }
   // Timeout — return whatever state we have
   return prisma.invoice.findUnique({ where: { id } });
+}
+
+// ─────────────────────────────────────────────────────
+// SLEEP HELPER (Rate Limiting Compliance)
+// ─────────────────────────────────────────────────────
+function sleep(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 // ─────────────────────────────────────────────────────
@@ -365,10 +382,27 @@ async function seedData() {
     },
   });
 
-  console.log(`  ✅ Tenant: ${tenant.id}`);
-  console.log(`  ✅ PO-1001: 1200.50 (with GR)`);
-  console.log(`  ✅ PO-2002: 5000.00 (with GR)`);
-  return tenant;
+  // Create test user for authentication
+  const bcrypt = await import("bcryptjs");
+  const testUser = await prisma.user.upsert({
+    where: { email: "e2e@example.com" },
+    update: {},
+    create: {
+      email: "e2e@example.com",
+      password: await bcrypt.hash("TestPassword123!", 12),
+      tenantId: tenant.id
+    }
+  });
+
+  // Generate JWT token for the test user
+  const authToken = jwt.sign(
+    { sub: testUser.id, tenantId: tenant.id, role: "USER" },
+    process.env.JWT_ACCESS_SECRET!,
+    { expiresIn: "15m" }
+  );
+
+  console.log(`  ✅ Test user: ${testUser.email}`);
+  return { tenant, authToken };
 }
 
 async function runTests() {
@@ -386,7 +420,7 @@ async function runTests() {
     process.exit(1);
   }
 
-  const tenant = await seedData();
+  const { tenant, authToken } = await seedData();
   console.log("\n" + "═".repeat(80));
 
   // Metrics
@@ -413,7 +447,7 @@ async function runTests() {
     const filePath = await savePDF(`${tc.id}.pdf`, pdfText);
 
     // Upload
-    const uploadRes = await uploadFile(filePath, tc.bypassClassification);
+    const uploadRes = await uploadFile(filePath, tc.bypassClassification, authToken);
 
     if (uploadRes.status === 409) {
       console.log(`  ⚠️  Duplicate detected at upload (status 409)`);
@@ -469,6 +503,9 @@ async function runTests() {
     } else {
       console.log(`  ❌ TEST FAILED`);
     }
+
+    // Rate limit compliance: 7s delay between uploads (10/min max)
+    await sleep(7000);
   }
 
   // ─── DUPLICATE TEST ───
@@ -476,9 +513,9 @@ async function runTests() {
   console.log("─".repeat(60));
   totalTests++;
   const dupPath = await savePDF("e2e-dup.pdf", "INVOICE\n\nInvoice: INV-DUP-TEST\nVendor: DupCorp\nAmount: 100.00\nPO: PO-1001\nDate: 2024-01-01\nTotal: 100.00");
-  const dup1 = await uploadFile(dupPath);
+  const dup1 = await uploadFile(dupPath, true, authToken);
   console.log(`  📤 Upload 1: ${dup1.status}`);
-  const dup2 = await uploadFile(dupPath);
+  const dup2 = await uploadFile(dupPath, true, authToken);
   console.log(`  📤 Upload 2: ${dup2.status}`);
   if (dup1.status === 201 && dup2.status === 409) {
     console.log(`  ✅ DUPLICATE CORRECTLY REJECTED`);
@@ -495,7 +532,7 @@ async function runTests() {
   totalTests++;
   const concPath = await savePDF("e2e-conc.pdf", `INVOICE\n\nInvoice: INV-CONC-TEST\nVendor: ConcCorp\nAmount: 1200.50\nPO: PO-1001\nTotal: 1200.50\nDate: 2024-01-01\n\n<!-- CONC_HASH: ${crypto.randomUUID()} -->`);
   const concResults = await Promise.allSettled(
-    Array.from({ length: 5 }, () => uploadFile(concPath))
+    Array.from({ length: 5 }, () => uploadFile(concPath, true, authToken))
   );
   const concStatuses = concResults.map(r => r.status === "fulfilled" ? (r as any).value.status : "FAILED");
   const accepted = concStatuses.filter((s: number) => s === 201).length;
@@ -521,7 +558,7 @@ async function runTests() {
   const corruptDir = path.join(__dirname, "..", "test_datasets");
   const corruptPath = path.join(corruptDir, "e2e-corrupt.pdf");
   fs.writeFileSync(corruptPath, Buffer.from("THIS IS NOT A PDF FILE AT ALL - RANDOM GARBAGE DATA " + crypto.randomUUID()));
-  const corruptUpload = await uploadFile(corruptPath, true);
+  const corruptUpload = await uploadFile(corruptPath, true, authToken);
   if (corruptUpload.status === 201) {
     const corruptInvoice = await pollInvoice(corruptUpload.body.invoiceId || corruptUpload.body.id);
     if (corruptInvoice?.status === "ERROR" && corruptInvoice?.reason === "INVALID_PDF") {

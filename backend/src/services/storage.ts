@@ -10,8 +10,12 @@ const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || proce
 const BUCKET_NAME = process.env.STORAGE_BUCKET || "invoices";
 const CACHE_DIR = path.join(process.cwd(), "cache");
 
-// Ensure cache directory exists
+const LOCAL_STORAGE_DIR = path.join(process.cwd(), "test-storage");
+const isLocalMode = process.env.STORAGE_MODE === "local";
+
+// Ensure directories exist
 fs.ensureDirSync(CACHE_DIR);
+if (isLocalMode) fs.ensureDirSync(LOCAL_STORAGE_DIR);
 
 let supabaseInstance: ReturnType<typeof createClient> | null = null;
 const getSupabaseClient = () => {
@@ -30,6 +34,10 @@ const renderCache = new Map<string, { buffer: Buffer; timestamp: number }>();
 const CACHE_TTL = 1000 * 60 * 30; // 30 Minutes
 
 export const initStorage = async () => {
+  if (isLocalMode) {
+    logger.info("[Storage] Local test storage mode enabled");
+    return true;
+  }
   const first20 = SUPABASE_URL ? SUPABASE_URL.substring(0, 20) : "undefined";
   logger.info(`[Storage] Initializing storage: URL prefix = ${first20}, bucket = ${BUCKET_NAME}`);
   try {
@@ -54,6 +62,18 @@ export const initStorage = async () => {
  */
 export const getObjectBuffer = async (objectName: string, cid: string = "system"): Promise<Buffer> => {
   const cleanName = extractObjectName(objectName);
+
+  // Local Test Mode
+  if (isLocalMode) {
+    const localPath = path.join(LOCAL_STORAGE_DIR, cleanName);
+    if (await fs.pathExists(localPath)) {
+      const buffer = await fs.readFile(localPath);
+      logger.info({ cid, objectName: cleanName, source: "local_storage" }, "Serving from local test storage");
+      return buffer;
+    }
+    throw new Error("Object not found in local storage (Expected Cache Miss)");
+  }
+
   const cacheKey = crypto.createHash("md5").update(cleanName).digest("hex");
   const diskCachePath = path.join(CACHE_DIR, `${cacheKey}.bin`);
 
@@ -129,6 +149,13 @@ export const getObjectBuffer = async (objectName: string, cid: string = "system"
  * DURABLE UPLOAD with Exponential Backoff
  */
 export const uploadBuffer = async (buffer: Buffer, objectName: string, contentType: string) => {
+  if (isLocalMode) {
+    const filePath = path.join(LOCAL_STORAGE_DIR, objectName);
+    await fs.ensureDir(path.dirname(filePath));
+    await fs.writeFile(filePath, buffer);
+    return objectName;
+  }
+
   let attempts = 0;
   const maxAttempts = 3;
 
@@ -160,6 +187,9 @@ export const uploadBuffer = async (buffer: Buffer, objectName: string, contentTy
 
 
 export const getDownloadUrl = async (objectName: string) => {
+  if (isLocalMode) {
+    return path.join(LOCAL_STORAGE_DIR, objectName);
+  }
   if (objectName.startsWith("http")) return objectName;
   const { data: publicUrlData } = getSupabaseClient().storage.from(BUCKET_NAME).getPublicUrl(objectName);
   return publicUrlData.publicUrl;
@@ -170,6 +200,15 @@ export const getPreviewUrl = async (objectName: string) => {
 };
 
 export const deleteFromStorage = async (urlOrName: string) => {
+  if (isLocalMode) {
+    const cleanName = extractObjectName(urlOrName);
+    const filePath = path.join(LOCAL_STORAGE_DIR, cleanName);
+    if (await fs.pathExists(filePath)) {
+      await fs.unlink(filePath);
+    }
+    return { data: null, error: null };
+  }
+  
   const cleanName = extractObjectName(urlOrName);
   const { data, error } = await getSupabaseClient().storage.from(BUCKET_NAME).remove([cleanName]);
   if (error) throw error;

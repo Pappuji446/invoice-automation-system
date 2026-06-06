@@ -2,7 +2,8 @@ import IORedis from "ioredis";
 import "dotenv/config";
 
 const connection = new IORedis(process.env.REDIS_URL!, {
-  maxRetriesPerRequest: 3,
+  // BullMQ v5 requires maxRetriesPerRequest to be null for blocking commands
+  maxRetriesPerRequest: null,
   enableReadyCheck: false,
   retryStrategy: (times) => {
     if (times > 3) {
