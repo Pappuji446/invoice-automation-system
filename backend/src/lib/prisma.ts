@@ -24,9 +24,9 @@ if (!connectionString) {
 
 const pool = new Pool({ 
   connectionString,
-  max: 10, // Limit concurrent connections to avoid exhausting Neon free tier limits
+  max: 2, // Limit concurrent connections to avoid exhausting Neon free tier limits
   idleTimeoutMillis: 30000, // Close idle connections after 30s
-  connectionTimeoutMillis: 5000, // Timeout after 5s if connection cannot be established
+  connectionTimeoutMillis: 30000, // Timeout after 30s if connection cannot be established
 });
 
 const adapter = new PrismaPg(pool);
