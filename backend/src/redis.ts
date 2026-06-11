@@ -31,4 +31,15 @@ connection.on("close", () => {
   console.warn("Redis connection closed");
 });
 
+// TEMPORARY DIAGNOSTIC — remove after verification
+try {
+  const ioredisInfo = require("ioredis/package.json");
+  console.log("[DIAG] ioredis version:", ioredisInfo.version);
+  console.log("[DIAG] connection.options:", JSON.stringify(connection.options, null, 2));
+  console.log("[DIAG] maxRetriesPerRequest:", connection.options.maxRetriesPerRequest);
+  console.log("[DIAG] typeof maxRetriesPerRequest:", typeof connection.options.maxRetriesPerRequest);
+} catch (e: any) {
+  console.error("[DIAG] Failed to log redis diagnostics:", e.message);
+}
+
 export default connection;

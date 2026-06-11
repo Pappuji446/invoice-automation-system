@@ -157,6 +157,14 @@ const startServer = async () => {
 // In Vercel, the app will be imported by the handler.
 if (require.main === module) {
   startServer();
+
+  // Start the invoice worker in the same process (single-service deployment)
+  try {
+    require("./worker");
+    logger.info("Invoice worker initialized in API process");
+  } catch (err: any) {
+    logger.error({ error: err.message }, "Failed to start invoice worker");
+  }
 }
 
 export default app;

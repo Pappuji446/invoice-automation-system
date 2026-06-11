@@ -18,6 +18,10 @@ import { DecisionResult, decide } from "./utils/validation";
 
 // Shared connection imported above
 
+// TEMPORARY DIAGNOSTIC — remove after verification
+console.log("[DIAG] worker.ts loaded — connection.options.maxRetriesPerRequest:", (connection as any).options?.maxRetriesPerRequest);
+console.log("[DIAG] typeof:", typeof (connection as any).options?.maxRetriesPerRequest);
+
 interface PrismaInvoice {
   id: string;
   tenantId: string;
@@ -40,6 +44,7 @@ interface POSyncJobData {
   cid?: string;
 }
 
+console.log("[DIAG] About to create invoice-queue Worker");
 const worker = new Worker(
   "invoice-queue",
   async (job: Job) => {
@@ -428,6 +433,7 @@ const worker = new Worker(
 );
 
 // Dedicated BullMQ worker for PO sync queue
+console.log("[DIAG] About to create po-sync Worker");
 const poSyncWorker = new Worker(
   "po-sync-queue",
   async (job: Job) => {
