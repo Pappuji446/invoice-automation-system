@@ -385,21 +385,6 @@ const worker = new Worker(
         reason
       }, "Pipeline complete");
 
-      try {
-        const jobData = job.data as InvoiceJobData;
-        const targetInvoiceId = jobData?.invoiceId || "unknown";
-        await prisma.invoice.update({
-          where: { id: targetInvoiceId },
-          data: {
-            status: "REVIEW",
-            needsReview: true,
-            errorMessage: "SAFE_FALLBACK"
-          }
-        });
-      } catch (dbErr: any) {
-        logger.error({ stage: "fallback_error", error: dbErr.message }, "Failed to update status after worker failure");
-      }
-
       return;
     } catch (err: any) {
       logger.error({ error: err.message, stack: err.stack }, "Worker job failed");
